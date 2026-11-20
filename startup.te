@@ -1,10 +1,10 @@
-                             # ==============================================================================
+# ==============================================================================
 # CFW Environment Switcher (sysMMC CFW <-> emuMMC CFW)
-# 2026 by DaveOwnt | Version: v0.3.0
+# 2026 by DaveOwnt | Version: v0.3.1
 # Target: TegraExplorer-Ext v4.2.2 (TegraScript v3)
 # ==============================================================================
 
-SCRIPT_VER  = "v0.3.0"
+SCRIPT_VER  = "v0.3.1"
 PAYLOAD_BIN = "sd:/bootloader/update.bin"
 INI_ACTIVE  = "sd:/bootloader/hekate_ipl.ini"
 INI_SYS     = "sd:/bootloader/hekate_ipl_sys.ini"
@@ -29,26 +29,28 @@ sw_emu   = 0
 throw_fatal = {
     clear()
     println("")
-    color(0xFF3333)
-    println("==========================================================")
-    println(" [!] CRITICAL ERROR - CFW SWITCHER ", SCRIPT_VER, " | 2026 by DaveOwnt")
-    println("==========================================================")
+    color(0xFF0055)
+    println("=========================================================")
+    color(0xFFF01F)
+    println(" [!] CRITICAL ERROR - SWITCHER ", SCRIPT_VER, "    2026 by DaveOwnt ")
+    color(0xFF0055)
+    println("=========================================================")
     println("")
-    color(0xFFAA00)
+    color(0xFF9900)
     println(" REASON  : ", err_title)
     color(0xFFFFFF)
     println(" DETAILS : ", err_msg)
     println("")
-    color(0x00FFCC)
+    color(0x00E5FF)
     println(" --- FILESYSTEM STATE SNAPSHOT ---")
-    color(0xCCCCCC)
+    color(0x00FF9F)
     println(" /atmosphere     : [", atmo_act, "]   /switch     : [", sw_act, "]")
     println(" /atmosphere_sys : [", atmo_sys, "]   /switch_sys : [", sw_sys, "]")
     println(" /atmosphere_emu : [", atmo_emu, "]   /switch_emu : [", sw_emu, "]")
     println("")
-    color(0xFF3333)
-    println("==========================================================")
-    color(0xFFFF00)
+    color(0xFF0055)
+    println("=========================================================")
+    color(0xFFF01F)
     println(" Action aborted. No permanent changes were committed.")
     println(" Press any button to enter TegraExplorer recovery menu...")
     pause()
@@ -229,55 +231,65 @@ while (in_menu) {
 
     clear()
     println("")
-    color(0xCCCCCC)
-    println("==========================================================")
-    println(" CFW ENVIRONMENT SWITCHER ", SCRIPT_VER, "          2026 by DaveOwnt")
-    println("==========================================================")
+    color(0xBD00FF)
+    println("=========================================================")
+    color(0xFFF01F)
+    println(" CFW ENVIRONMENT SWITCHER ", SCRIPT_VER, "        2026 by DaveOwnt ")
+    color(0xBD00FF)
+    println("=========================================================")
     println("")
 
+    color(0xFFF01F)
+    println(" Currently active:")
+
     if (atmo_emu) {
-        # Currently active: sysMMC CFW (because _emu is parked)
-        color(0xFFFFFF)
-        println(" Currently active: sysMMC CFW")
-        color(0x00FFCC)
-        println("                  __  __ __  __  ____ ")
-        println("  ___ _   _ ___  |  \/  |  \/  |/ ___|")
-        println(" / __| | | / __| | |\/| | |\/| | |    ")
-        println(" \__ \ |_| \__ \ | |  | | |  | | |___ ")
-        println(" |___/\__, |___/ |_|  |_|_|  |_|\____|")
-        println("      |___/                           ")
+        # Active: sysMMC CFW | 6-step Ice-to-Deep-Blue vertical gradient (Row 3 = 0x00E5FF)
+        color(0x80F8FF)
+        println("                 __  __ __  __  ____    ____ _______        __")
+        color(0x40EEFF)
+        println("  ___ _   _ ___ |  \/  |  \/  |/ ___|  / ___|  ___\ \      / /")
+        color(0x00E5FF)
+        println(" / __| | | / __|| |\/| | |\/| | |     | |   | |_   \ \ /\ / / ")
+        color(0x00B8FF)
+        println(" \__ \ |_| \__ \| |  | | |  | | |___  | |___|  _|   \ V  V /  ")
+        color(0x0088FF)
+        println(" |___/\__, |___/|_|  |_|_|  |_|\____|  \____|_|      \_/\_/   ")
+        color(0x0055FF)
+        println("      |___/                                                   ")
         println("")
-        color(0x888888)
+        color(0x00FF9F)
         println(" emuMMC CFW parked in sd:/atmosphere_emu and sd:/switch_emu")
         action_label = "Activate emuMMC CFW"
     }.else() {
-        # Currently active: emuMMC CFW (because _sys is parked)
-        color(0xFFFFFF)
-        println(" Currently active: emuMMC CFW")
+        # Active: emuMMC CFW | 5-step Sunset-to-Magenta vertical gradient (Row 3 = 0xFF007F)
         color(0xFFAA00)
-        println("                       __  __ __  __  ____ ")
-        println("   ___ _ __ ___  _   _|  \/  |  \/  |/ ___|")
-        println("  / _ \ '_ ` _ \| | | | |\/| | |\/| | |    ")
-        println(" |  __/ | | | | | |_| | |  | | |  | | |___ ")
-        println("  \___|_| |_| |_|\__,_|_|  |_|_|  |_|\____|")
-        println("                                           ")
+        println("                      __  __ __  __  ____    ____ _______        __")
+        color(0xFF5540)
+        println("   ___ _ __ ___  _   _|  \/  |  \/  |/ ___|  / ___|  ___\ \      / /")
+        color(0xFF007F)
+        println("  / _ \ '_ ` _ \| | | | |\/| | |\/| | |     | |   | |_   \ \ /\ / / ")
+        color(0xD400A8)
+        println(" |  __/ | | | | | |_| | |  | | |  | | |___  | |___|  _|   \ V  V /  ")
+        color(0x9900D6)
+        println("  \___|_| |_| |_|\__,_|_|  |_|_|  |_|\____|  \____|_|      \_/\_/   ")
         println("")
-        color(0x888888)
+        println("")
+        color(0x00FF9F)
         println(" sysMMC CFW parked in sd:/atmosphere_sys and sd:/switch_sys")
         action_label = "Activate sysMMC CFW"
     }
 
     println("")
-    color(0x0088AA)
-    println("==========================================================")
-    color(0xCCCCCC)
-    println(" Use [D-Pad/Stick] to move up/down, press [A] to enter")
-    color(0x0088AA)
-    println("==========================================================")
+    color(0xBD00FF)
+    println("=========================================================")
+    color(0xFFF01F)
+    println(" Use [D-Pad/Vol] to move up/down, press [A/Pwr] to enter ")
+    color(0xBD00FF)
+    println("=========================================================")
     println("")
 
-    # Render menu with uniform white font color
-    color(0xFFFFFF)
+    # Render menu with Neon Mint font color from our Cyberpop palette
+    color(0x00FF9F)
     menu_opts = [
         action_label,
         "Return to Hekate",
