@@ -1,12 +1,11 @@
 # ==============================================================================
 # CFW Environment Switcher (sysMMC <-> emuMMC)
-# (c) 2026 DaveOwnt | Version: v0.1.1
+# (c) 2026 DaveOwnt | Version: v0.1.2
 # Target: TegraExplorer v4.2.0 (TegraScript v3)
 # ==============================================================================
 
-SCRIPT_VER  = "v0.1.0"
-WAIT_MS     = 2000
-PAYLOAD_BIN = "sd:/payload.bin"
+SCRIPT_VER  = "v0.1.2"
+PAYLOAD_BIN = "sd:/bootloader/update.bin"
 INI_ACTIVE  = "sd:/bootloader/hekate_ipl.ini"
 INI_SYS     = "sd:/bootloader/hekate_ipl_sys.ini"
 INI_EMU     = "sd:/bootloader/hekate_ipl_emu.ini"
@@ -32,7 +31,6 @@ sw_emu   = 0
 # ------------------------------------------------------------------------------
 # Function: throw_fatal
 # Renders a formatted diagnostic screen and drops back to TegraExplorer menu.
-# Expects globals: err_title, err_msg
 # ------------------------------------------------------------------------------
 throw_fatal = {
     clear()
@@ -64,8 +62,7 @@ throw_fatal = {
 
 # ------------------------------------------------------------------------------
 # Function: show_success
-# Displays summary of executed operations, waits WAIT_MS, and reboots Hekate.
-# Expects globals: target_env, op_1..op_5
+# Displays summary, waits for mandatory user input, and reboots to Hekate.
 # ------------------------------------------------------------------------------
 show_success = {
     atmo_act = fsexists("sd:/atmosphere")
@@ -103,17 +100,21 @@ show_success = {
     color(0x00FF66)
     println("==========================================================")
     color(0xFFFF00)
-    println(" Reloading Hekate automatically...")
-
-    t_start = timer()
-    while ((timer() - t_start) < WAIT_MS) {}
-
+    println(" Press [A] / [HOME] to return to TegraExplorer Menu")
+    println(" Press ANY OTHER KEY to reboot directly to Hekate...")
+    
+    # Pause execution until user presses a key
+    pause()
+    
+    # Attempt chainload to Hekate via sd:/bootloader/update.bin
     payload(PAYLOAD_BIN)
+    
+    # Fallback if payload command returns
+    exit()
 }
 
 # ------------------------------------------------------------------------------
-# Function: validate_environment
-# Checks all directory states, profile parity, INI templates, and payload.
+# Function: validate_environment (Nested single-ifs for bulletproof parsing)
 # ------------------------------------------------------------------------------
 validate_environment = {
     atmo_act = fsexists("sd:/atmosphere")
@@ -136,7 +137,7 @@ validate_environment = {
         throw_fatal()
     }
 
-    # 2. Check for ambiguous dual-parked states (_sys and _emu simultaneously)
+    # 2. Check for ambiguous dual-parked states
     if (atmo_sys) {
         if (atmo_emu) {
             err_title = "Ambiguous Atmosphere State"
@@ -152,7 +153,7 @@ validate_environment = {
         }
     }
 
-    # 3. Check for missing parked profiles (neither _sys nor _emu exists)
+    # 3. Check for missing parked profiles
     if (atmo_sys == 0) {
         if (atmo_emu == 0) {
             err_title = "No Parked Atmosphere Profile"
@@ -193,7 +194,7 @@ validate_environment = {
     }
     if (fsexists(PAYLOAD_BIN) == 0) {
         err_title = "Missing Chainload Payload"
-        err_msg   = "Required file sd:/payload.bin not found for reboot."
+        err_msg   = "Required file sd:/bootloader/update.bin not found for reboot."
         throw_fatal()
     }
 }
