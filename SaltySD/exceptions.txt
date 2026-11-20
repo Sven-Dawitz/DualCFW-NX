@@ -1,0 +1,55 @@
+;YouTube
+;Stucks in infinite loop
+01003A400C3DA000
+
+; ==============================================================================
+; SaltyNX Global Exceptions (Ban-Safe First-Party Online Titles)
+; Prefix 'X' completely disables SaltyNX injection for the listed Title ID.
+; ==============================================================================
+
+; Mario Kart 8 Deluxe
+X0100152000022000
+
+; Super Smash Bros. Ultimate
+X01006A800016E000
+
+; Splatoon 3
+X0100C2500FC20000
+
+; Splatoon 2 (EU / US / JP)
+X0100F8F0000A2000
+X01003BC0000A0000
+X01003C700009C000
+
+; Animal Crossing: New Horizons
+X01006F8002326000
+
+; Pokémon Scarlet & Violet
+X0100A3D008C5C000
+X01008F6008C5E000
+
+; Pokémon Sword & Shield
+X0100ABF008968000
+X01008DB008C2C000
+
+; Super Mario Maker 2
+X01009B90006DC000
+
+; Super Mario Party Jamboree / Superstars
+X0100965017338000
+X01006FE013472000
+
+; Nintendo Switch Sports
+X0100D2F00D5C0000
+
+; Mario Strikers: Battle League
+X010019401051C000
+
+; Mario Tennis Aces
+X0100BDE00862A000
+
+; Mario Golf: Super Rush
+X010031E0117E0000
+
+; ARMS
+X01009B500007C000
