@@ -1,6 +1,6 @@
 # ==============================================================================
 # CFW Environment Switcher (sysMMC <-> emuMMC)
-# (c) 2026 DaveOwnt | Version: v0.1.0
+# (c) 2026 DaveOwnt | Version: v0.1.1
 # Target: TegraExplorer v4.2.0 (TegraScript v3)
 # ==============================================================================
 
@@ -137,31 +137,44 @@ validate_environment = {
     }
 
     # 2. Check for ambiguous dual-parked states (_sys and _emu simultaneously)
-    if (atmo_sys && atmo_emu) {
-        err_title = "Ambiguous Atmosphere State"
-        err_msg   = "Both /atmosphere_sys and /atmosphere_emu exist simultaneously."
-        throw_fatal()
+    if (atmo_sys) {
+        if (atmo_emu) {
+            err_title = "Ambiguous Atmosphere State"
+            err_msg   = "Both /atmosphere_sys and /atmosphere_emu exist simultaneously."
+            throw_fatal()
+        }
     }
-    if (sw_sys && sw_emu) {
-        err_title = "Ambiguous Switch Dir State"
-        err_msg   = "Both /switch_sys and /switch_emu exist simultaneously."
-        throw_fatal()
+    if (sw_sys) {
+        if (sw_emu) {
+            err_title = "Ambiguous Switch Dir State"
+            err_msg   = "Both /switch_sys and /switch_emu exist simultaneously."
+            throw_fatal()
+        }
     }
 
     # 3. Check for missing parked profiles (neither _sys nor _emu exists)
-    if (atmo_sys == 0 && atmo_emu == 0) {
-        err_title = "No Parked Atmosphere Profile"
-        err_msg   = "Neither /atmosphere_sys nor /atmosphere_emu was found."
-        throw_fatal()
+    if (atmo_sys == 0) {
+        if (atmo_emu == 0) {
+            err_title = "No Parked Atmosphere Profile"
+            err_msg   = "Neither /atmosphere_sys nor /atmosphere_emu was found."
+            throw_fatal()
+        }
     }
-    if (sw_sys == 0 && sw_emu == 0) {
-        err_title = "No Parked Switch Profile"
-        err_msg   = "Neither /switch_sys nor /switch_emu was found."
-        throw_fatal()
+    if (sw_sys == 0) {
+        if (sw_emu == 0) {
+            err_title = "No Parked Switch Profile"
+            err_msg   = "Neither /switch_sys nor /switch_emu was found."
+            throw_fatal()
+        }
     }
 
     # 4. Enforce strict state synchronization between /atmosphere and /switch
-    if (atmo_sys != sw_sys || atmo_emu != sw_emu) {
+    if (atmo_sys != sw_sys) {
+        err_title = "Profile Desynchronization"
+        err_msg   = "/atmosphere and /switch are out of sync (mismatched _sys/_emu)."
+        throw_fatal()
+    }
+    if (atmo_emu != sw_emu) {
         err_title = "Profile Desynchronization"
         err_msg   = "/atmosphere and /switch are out of sync (mismatched _sys/_emu)."
         throw_fatal()
