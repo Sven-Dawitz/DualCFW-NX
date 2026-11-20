@@ -1,25 +1,18 @@
 # ==============================================================================
 # CFW Environment Switcher (sysMMC <-> emuMMC)
-# (c) 2026 DaveOwnt | Version: v0.1.2
-# Target: TegraExplorer v4.2.0 (TegraScript v3)
+# (c) 2026 DaveOwnt | Version: v0.2.0
+# Target: TegraExplorer v4.2.2 (TegraScript v3)
 # ==============================================================================
 
-SCRIPT_VER  = "v0.1.2"
+SCRIPT_VER  = "v0.2.0"
 PAYLOAD_BIN = "sd:/bootloader/update.bin"
 INI_ACTIVE  = "sd:/bootloader/hekate_ipl.ini"
 INI_SYS     = "sd:/bootloader/hekate_ipl_sys.ini"
 INI_EMU     = "sd:/bootloader/hekate_ipl_emu.ini"
 
 # Global state variables for function blocks
-err_title  = ""
-err_msg    = ""
-
-target_env = ""
-op_1       = ""
-op_2       = ""
-op_3       = ""
-op_4       = ""
-op_5       = ""
+err_title = ""
+err_msg   = ""
 
 atmo_act = 0
 atmo_sys = 0
@@ -34,6 +27,7 @@ sw_emu   = 0
 # ------------------------------------------------------------------------------
 throw_fatal = {
     clear()
+    println("")
     color(0xFF3333)
     println("==========================================================")
     println(" [!] CRITICAL ERROR - CFW SWITCHER ", SCRIPT_VER, " (c) 2026 DaveOwnt")
@@ -62,7 +56,7 @@ throw_fatal = {
 
 # ------------------------------------------------------------------------------
 # Function: show_success
-# Displays summary, waits for mandatory user input, and reboots to Hekate.
+# Inspects resulting state, prints summary, and handles exit/reboot input.
 # ------------------------------------------------------------------------------
 show_success = {
     atmo_act = fsexists("sd:/atmosphere")
@@ -73,22 +67,38 @@ show_success = {
     sw_emu   = fsexists("sd:/switch_emu")
 
     clear()
+    println("")
     color(0x00FF66)
     println("==========================================================")
     println(" [OK] SWITCH COMPLETE - CFW SWITCHER ", SCRIPT_VER, " (c) 2026 DaveOwnt")
     println("==========================================================")
     println("")
     color(0x00FFCC)
-    println(" ACTIVE PROFILE : ", target_env)
-    println("")
-    color(0xFFFFFF)
-    println(" --- EXECUTED OPERATIONS ---")
-    color(0xCCCCCC)
-    println(" 1. ", op_1)
-    println(" 2. ", op_2)
-    println(" 3. ", op_3)
-    println(" 4. ", op_4)
-    println(" 5. ", op_5)
+
+    if (atmo_emu) {
+        println(" ACTIVE PROFILE : [sysMMC CFW]")
+        println("")
+        color(0xFFFFFF)
+        println(" --- EXECUTED OPERATIONS ---")
+        color(0xCCCCCC)
+        println(" 1. Renamed /atmosphere        -> /atmosphere_emu")
+        println(" 2. Renamed /atmosphere_sys    -> /atmosphere")
+        println(" 3. Renamed /switch            -> /switch_emu")
+        println(" 4. Renamed /switch_sys        -> /switch")
+        println(" 5. Copied  hekate_ipl_sys.ini -> hekate_ipl.ini")
+    }.else() {
+        println(" ACTIVE PROFILE : [emuMMC CFW]")
+        println("")
+        color(0xFFFFFF)
+        println(" --- EXECUTED OPERATIONS ---")
+        color(0xCCCCCC)
+        println(" 1. Renamed /atmosphere        -> /atmosphere_sys")
+        println(" 2. Renamed /atmosphere_emu    -> /atmosphere")
+        println(" 3. Renamed /switch            -> /switch_sys")
+        println(" 4. Renamed /switch_emu        -> /switch")
+        println(" 5. Copied  hekate_ipl_emu.ini -> hekate_ipl.ini")
+    }
+
     println("")
     color(0x00FFCC)
     println(" --- NEW FILESYSTEM STATE ---")
@@ -100,16 +110,15 @@ show_success = {
     color(0x00FF66)
     println("==========================================================")
     color(0xFFFF00)
-    println(" Press [A] / [HOME] to return to TegraExplorer Menu")
+    println(" Press [X] to return to TegraExplorer Menu")
     println(" Press ANY OTHER KEY to reboot directly to Hekate...")
-    
-    # Pause execution until user presses a key
-    pause()
-    
-    # Attempt chainload to Hekate via sd:/bootloader/update.bin
+
+    btn = pause()
+    if (btn.x) {
+        exit()
+    }
+
     payload(PAYLOAD_BIN)
-    
-    # Fallback if payload command returns
     exit()
 }
 
@@ -203,6 +212,7 @@ validate_environment = {
 # MAIN EXECUTION FLOW
 # ==============================================================================
 clear()
+println("")
 validate_environment()
 
 if (atmo_sys) {
@@ -241,12 +251,6 @@ if (atmo_sys) {
         throw_fatal()
     }
 
-    target_env = "[sysMMC CFW]"
-    op_1 = "Renamed /atmosphere     -> /atmosphere_emu"
-    op_2 = "Renamed /atmosphere_sys -> /atmosphere"
-    op_3 = "Renamed /switch         -> /switch_emu"
-    op_4 = "Renamed /switch_sys     -> /switch"
-    op_5 = "Copied  hekate_ipl_sys.ini -> hekate_ipl.ini"
     show_success()
 }.else() {
     # CASE B: Currently on sysMMC (/atmosphere_emu is parked) -> Switch to emuMMC
@@ -284,11 +288,5 @@ if (atmo_sys) {
         throw_fatal()
     }
 
-    target_env = "[emuMMC CFW]"
-    op_1 = "Renamed /atmosphere     -> /atmosphere_sys"
-    op_2 = "Renamed /atmosphere_emu -> /atmosphere"
-    op_3 = "Renamed /switch         -> /switch_sys"
-    op_4 = "Renamed /switch_emu     -> /switch"
-    op_5 = "Copied  hekate_ipl_emu.ini -> hekate_ipl.ini"
     show_success()
 }
