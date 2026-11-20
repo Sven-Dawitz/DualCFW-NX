@@ -1,10 +1,10 @@
 # ==============================================================================
 # CFW Environment Switcher (sysMMC CFW <-> emuMMC CFW)
-# 2026 by DaveOwnt | Version: v0.3.2
+# 2026 by DaveOwnt | Version: v0.3.3
 # Target: TegraExplorer-Ext v4.2.2 (TegraScript v3)
 # ==============================================================================
 
-SCRIPT_VER  = "v0.3.2"
+SCRIPT_VER  = "v0.3.3"
 PAYLOAD_BIN = "sd:/bootloader/update.bin"
 INI_ACTIVE  = "sd:/bootloader/hekate_ipl.ini"
 INI_SYS     = "sd:/bootloader/hekate_ipl_sys.ini"
@@ -31,26 +31,26 @@ throw_fatal = {
     println("")
     color(0xFF0055)
     println("=========================================================")
-    color(0xE2E8F0)
+    color(0xFFD166)
     println(" [!] CRITICAL ERROR - SWITCHER ", SCRIPT_VER, "  2026 by DaveOwnt ")
     color(0xFF0055)
     println("=========================================================")
     println("")
-    color(0xFF9900)
+    color(0xFF6B8B)
     println(" REASON  : ", err_title)
-    color(0xE2E8F0)
+    color(0xFFD166)
     println(" DETAILS : ", err_msg)
     println("")
-    color(0x2B8A9E)
+    color(0xB44CFF)
     println(" --- FILESYSTEM STATE SNAPSHOT ---")
-    color(0x94A3B8)
+    color(0x38F2AF)
     println(" /atmosphere     : [", atmo_act, "]   /switch     : [", sw_act, "]")
     println(" /atmosphere_sys : [", atmo_sys, "]   /switch_sys : [", sw_sys, "]")
     println(" /atmosphere_emu : [", atmo_emu, "]   /switch_emu : [", sw_emu, "]")
     println("")
     color(0xFF0055)
     println("=========================================================")
-    color(0xE2E8F0)
+    color(0xFFD166)
     println(" Action aborted. No permanent changes were committed.")
     println(" Press any button to enter TegraExplorer recovery menu...")
     pause()
@@ -231,21 +231,21 @@ while (in_menu) {
 
     clear()
     println("")
-    color(0x2B8A9E)
+    color(0xB44CFF)
     println("=========================================================")
-    color(0xE2E8F0)
-    println(" CFW ENVIRONMENT SWITCHER ", SCRIPT_VER, "      2026 by DaveOwnt ")
-    color(0x2B8A9E)
+    color(0xFFD166)
+    println(" CFW ENVIRONMENT SWITCHER ", SCRIPT_VER, "        2026 by DaveOwnt ")
+    color(0xB44CFF)
     println("=========================================================")
     println("")
 
-    color(0x94A3B8)
+    color(0x38F2AF)
     println(" Currently active:")
 
     if (atmo_emu) {
         # Active: sysMMC CFW | 6-step Ice-to-Deep-Blue vertical gradient (Row 3 = 0x00E5FF)
         color(0x80F8FF)
-        println("                __  __ __  __  ____    ____ _______        __")
+        println("                 __  __ __  __  ____    ____ _______        __")
         color(0x40EEFF)
         println("  ___ _   _ ___ |  \/  |  \/  |/ ___|  / ___|  ___\ \      / /")
         color(0x00E5FF)
@@ -257,13 +257,13 @@ while (in_menu) {
         color(0x0055FF)
         println("      |___/                                                   ")
         println("")
-        color(0x94A3B8)
+        color(0x38F2AF)
         println(" emuMMC CFW parked in sd:/atmosphere_emu and sd:/switch_emu")
         action_label = "Activate emuMMC CFW"
     }.else() {
         # Active: emuMMC CFW | 5-step Sunset-to-Magenta vertical gradient (Row 3 = 0xFF007F)
         color(0xFFAA00)
-        println("                     __  __ __  __  ____    ____ _______        __")
+        println("                       __  __ __  __  ____    ____ _______        __")
         color(0xFF5540)
         println("   ___ _ __ ___  _   _|  \/  |  \/  |/ ___|  / ___|  ___\ \      / /")
         color(0xFF007F)
@@ -274,18 +274,18 @@ while (in_menu) {
         println("  \___|_| |_| |_|\__,_|_|  |_|_|  |_|\____|  \____|_|      \_/\_/   ")
         println("")
         println("")
-        color(0x94A3B8)
+        color(0x38F2AF)
         println(" sysMMC CFW parked in sd:/atmosphere_sys and sd:/switch_sys")
         action_label = "Activate sysMMC CFW"
     }
 
     println("")
-    color(0x2B8A9E)
+    color(0xB44CFF)
     println("=========================================================")
-    color(0xE2E8F0)
+    color(0xFFD166)
     println(" Use [D-Pad/Vol] to move up/down, press [A/Pwr] to enter ")
-    color(0x2B8A9E)
-    println("==========================================================")
+    color(0xB44CFF)
+    println("=========================================================")
     println("")
 
     menu_opts = [
@@ -294,7 +294,7 @@ while (in_menu) {
         "Exit to TegraExplorer Menu"
     ]
 
-    res = menu(menu_opts, default_idx, [0xE2E8F0, 0xE2E8F0, 0xE2E8F0])
+    res = menu(menu_opts, default_idx, [0xFF6B8B, 0xFF6B8B, 0xFF6B8B])
 
     if (res == 0) {
         switch_environment()
