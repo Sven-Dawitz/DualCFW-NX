@@ -1,10 +1,10 @@
 # ==============================================================================
 # CFW Environment Switcher (sysMMC CFW <-> emuMMC CFW)
-# 2026 by DaveOwnt | Version: v0.3.3
+# 2026 by DaveOwnt | Version: v0.3.4
 # Target: TegraExplorer-Ext v4.2.2 (TegraScript v3)
 # ==============================================================================
 
-SCRIPT_VER  = "v0.3.3"
+SCRIPT_VER  = "v0.3.4"
 PAYLOAD_BIN = "sd:/bootloader/update.bin"
 INI_ACTIVE  = "sd:/bootloader/hekate_ipl.ini"
 INI_SYS     = "sd:/bootloader/hekate_ipl_sys.ini"
@@ -13,7 +13,7 @@ INI_EMU     = "sd:/bootloader/hekate_ipl_emu.ini"
 # Global state variables for function blocks
 err_title   = ""
 err_msg     = ""
-default_idx = 0
+default_idx = 1
 
 atmo_act = 0
 atmo_sys = 0
@@ -23,36 +23,50 @@ sw_sys   = 0
 sw_emu   = 0
 
 # ------------------------------------------------------------------------------
+# Function: update_globals
+# Refreshes filesystem state flags for active and parked directories.
+# ------------------------------------------------------------------------------
+update_globals = {
+    atmo_act = fsexists("sd:/atmosphere")
+    atmo_sys = fsexists("sd:/atmosphere_sys")
+    atmo_emu = fsexists("sd:/atmosphere_emu")
+
+    sw_act   = fsexists("sd:/switch")
+    sw_sys   = fsexists("sd:/switch_sys")
+    sw_emu   = fsexists("sd:/switch_emu")
+}
+
+# ------------------------------------------------------------------------------
 # Function: throw_fatal
 # Renders a formatted diagnostic screen and drops back to TegraExplorer menu.
 # ------------------------------------------------------------------------------
 throw_fatal = {
+    update_globals()
     clear()
     println("")
     color(0xFF0055)
-    println("=========================================================")
+    println("=====================================================================")
     color(0xFFD166)
-    println(" [!] CRITICAL ERROR - SWITCHER ", SCRIPT_VER, "  2026 by DaveOwnt ")
+    println(" [!] CRITICAL ERROR - SWITCHER", SCRIPT_VER, "              2026 by DaveOwnt ")
     color(0xFF0055)
-    println("=========================================================")
+    println("=====================================================================")
     println("")
-    color(0xFF6B8B)
-    println(" REASON  : ", err_title)
     color(0xFFD166)
-    println(" DETAILS : ", err_msg)
+    println(" REASON  :", err_title)
+    color(0xE0E0E0)
+    println(" DETAILS :", err_msg)
     println("")
-    color(0xB44CFF)
+    color(0xFFD166)
     println(" --- FILESYSTEM STATE SNAPSHOT ---")
-    color(0x38F2AF)
+    color(0xE0E0E0)
     println(" /atmosphere     : [", atmo_act, "]   /switch     : [", sw_act, "]")
     println(" /atmosphere_sys : [", atmo_sys, "]   /switch_sys : [", sw_sys, "]")
     println(" /atmosphere_emu : [", atmo_emu, "]   /switch_emu : [", sw_emu, "]")
     println("")
     color(0xFF0055)
-    println("=========================================================")
+    println("=====================================================================")
     color(0xFFD166)
-    println(" Action aborted. No permanent changes were committed.")
-    println(" Press any button to enter TegraExplorer recovery menu...")
+    println(" Action aborted. Press any button to enter TegraExplorer menu...")
     pause()
     exit()
 }
@@ -61,13 +75,7 @@ throw_fatal = {
 # Function: validate_environment (Nested single-ifs for bulletproof parsing)
 # ------------------------------------------------------------------------------
 validate_environment = {
-    atmo_act = fsexists("sd:/atmosphere")
-    atmo_sys = fsexists("sd:/atmosphere_sys")
-    atmo_emu = fsexists("sd:/atmosphere_emu")
-
-    sw_act   = fsexists("sd:/switch")
-    sw_sys   = fsexists("sd:/switch_sys")
-    sw_emu   = fsexists("sd:/switch_emu")
+    update_globals()
 
     # 1. Verify active base directories exist
     if (atmo_act == 0) {
@@ -150,74 +158,59 @@ validate_environment = {
 switch_environment = {
     if (atmo_sys) {
         # CASE A: Currently on emuMMC CFW (/atmosphere_sys is parked) -> Switch to sysMMC CFW
-        if (movefile("sd:/atmosphere", "sd:/atmosphere_emu")) {
-            err_title = "I/O Error (Step 1/5)"
-            err_msg   = "Failed to park active sd:/atmosphere to sd:/atmosphere_emu."
-            throw_fatal()
-        }
-        if (movefile("sd:/atmosphere_sys", "sd:/atmosphere")) {
-            movefile("sd:/atmosphere_emu", "sd:/atmosphere")
-            err_title = "I/O Error (Step 2/5)"
-            err_msg   = "Failed to activate /atmosphere_sys. Rolled back /atmosphere."
-            throw_fatal()
-        }
-        if (movefile("sd:/switch", "sd:/switch_emu")) {
-            movefile("sd:/atmosphere", "sd:/atmosphere_sys")
-            movefile("sd:/atmosphere_emu", "sd:/atmosphere")
-            err_title = "I/O Error (Step 3/5)"
-            err_msg   = "Failed to park sd:/switch. Rolled back /atmosphere."
-            throw_fatal()
-        }
-        if (movefile("sd:/switch_sys", "sd:/switch")) {
-            movefile("sd:/switch_emu", "sd:/switch")
-            movefile("sd:/atmosphere", "sd:/atmosphere_sys")
-            movefile("sd:/atmosphere_emu", "sd:/atmosphere")
-            err_title = "I/O Error (Step 4/5)"
-            err_msg   = "Failed to activate /switch_sys. Full rollback executed."
-            throw_fatal()
-        }
-
-        delfile(INI_ACTIVE)
-        if (copyfile(INI_SYS, INI_ACTIVE)) {
-            err_title = "I/O Error (Step 5/5)"
-            err_msg   = "Failed to copy hekate_ipl_sys.ini to hekate_ipl.ini."
-            throw_fatal()
-        }
+        park_atmo  = "sd:/atmosphere_emu"
+        load_atmo  = "sd:/atmosphere_sys"
+        park_sw    = "sd:/switch_emu"
+        load_sw    = "sd:/switch_sys"
+        target_ini = INI_SYS
+        prev_ini   = INI_EMU
     }.else() {
         # CASE B: Currently on sysMMC CFW (/atmosphere_emu is parked) -> Switch to emuMMC CFW
-        if (movefile("sd:/atmosphere", "sd:/atmosphere_sys")) {
-            err_title = "I/O Error (Step 1/5)"
-            err_msg   = "Failed to park active sd:/atmosphere to sd:/atmosphere_sys."
-            throw_fatal()
-        }
-        if (movefile("sd:/atmosphere_emu", "sd:/atmosphere")) {
-            movefile("sd:/atmosphere_sys", "sd:/atmosphere")
-            err_title = "I/O Error (Step 2/5)"
-            err_msg   = "Failed to activate /atmosphere_emu. Rolled back /atmosphere."
-            throw_fatal()
-        }
-        if (movefile("sd:/switch", "sd:/switch_sys")) {
-            movefile("sd:/atmosphere", "sd:/atmosphere_emu")
-            movefile("sd:/atmosphere_sys", "sd:/atmosphere")
-            err_title = "I/O Error (Step 3/5)"
-            err_msg   = "Failed to park sd:/switch. Rolled back /atmosphere."
-            throw_fatal()
-        }
-        if (movefile("sd:/switch_emu", "sd:/switch")) {
-            movefile("sd:/switch_sys", "sd:/switch")
-            movefile("sd:/atmosphere", "sd:/atmosphere_emu")
-            movefile("sd:/atmosphere_sys", "sd:/atmosphere")
-            err_title = "I/O Error (Step 4/5)"
-            err_msg   = "Failed to activate /switch_emu. Full rollback executed."
-            throw_fatal()
-        }
+        park_atmo  = "sd:/atmosphere_sys"
+        load_atmo  = "sd:/atmosphere_emu"
+        park_sw    = "sd:/switch_sys"
+        load_sw    = "sd:/switch_emu"
+        target_ini = INI_EMU
+        prev_ini   = INI_SYS
+    }
 
-        delfile(INI_ACTIVE)
-        if (copyfile(INI_EMU, INI_ACTIVE)) {
-            err_title = "I/O Error (Step 5/5)"
-            err_msg   = "Failed to copy hekate_ipl_emu.ini to hekate_ipl.ini."
-            throw_fatal()
-        }
+    if (movefile("sd:/atmosphere", park_atmo)) {
+        err_title = "I/O Error (Step 1/5)"
+        err_msg   = "Failed to park active sd:/atmosphere."
+        throw_fatal()
+    }
+    if (movefile(load_atmo, "sd:/atmosphere")) {
+        movefile(park_atmo, "sd:/atmosphere")
+        err_title = "I/O Error (Step 2/5)"
+        err_msg   = "Failed to activate parked /atmosphere. Rolled back."
+        throw_fatal()
+    }
+    if (movefile("sd:/switch", park_sw)) {
+        movefile("sd:/atmosphere", load_atmo)
+        movefile(park_atmo, "sd:/atmosphere")
+        err_title = "I/O Error (Step 3/5)"
+        err_msg   = "Failed to park active sd:/switch. Rolled back."
+        throw_fatal()
+    }
+    if (movefile(load_sw, "sd:/switch")) {
+        movefile(park_sw, "sd:/switch")
+        movefile("sd:/atmosphere", load_atmo)
+        movefile(park_atmo, "sd:/atmosphere")
+        err_title = "I/O Error (Step 4/5)"
+        err_msg   = "Failed to activate parked /switch. Full rollback executed."
+        throw_fatal()
+    }
+
+    delfile(INI_ACTIVE)
+    if (copyfile(target_ini, INI_ACTIVE)) {
+        copyfile(prev_ini, INI_ACTIVE)
+        movefile("sd:/switch", load_sw)
+        movefile(park_sw, "sd:/switch")
+        movefile("sd:/atmosphere", load_atmo)
+        movefile(park_atmo, "sd:/atmosphere")
+        err_title = "I/O Error (Step 5/5)"
+        err_msg   = "Failed to copy hekate_ipl.ini. Full rollback executed."
+        throw_fatal()
     }
 }
 
@@ -232,11 +225,11 @@ while (in_menu) {
     clear()
     println("")
     color(0xB44CFF)
-    println("=========================================================")
+    println("=====================================================================")
     color(0xFFD166)
-    println(" CFW ENVIRONMENT SWITCHER ", SCRIPT_VER, "        2026 by DaveOwnt ")
+    println(" CFW ENVIRONMENT SWITCHER", SCRIPT_VER, "                   2026 by DaveOwnt ")
     color(0xB44CFF)
-    println("=========================================================")
+    println("=====================================================================")
     println("")
 
     color(0x38F2AF)
@@ -259,7 +252,6 @@ while (in_menu) {
         println("")
         color(0x38F2AF)
         println(" emuMMC CFW parked in sd:/atmosphere_emu and sd:/switch_emu")
-        action_label = "Activate emuMMC CFW"
     }.else() {
         # Active: emuMMC CFW | 5-step Sunset-to-Magenta vertical gradient (Row 3 = 0xFF007F)
         color(0xFFAA00)
@@ -276,35 +268,34 @@ while (in_menu) {
         println("")
         color(0x38F2AF)
         println(" sysMMC CFW parked in sd:/atmosphere_sys and sd:/switch_sys")
-        action_label = "Activate sysMMC CFW"
     }
 
     println("")
     color(0xB44CFF)
-    println("=========================================================")
+    println("=====================================================================")
     color(0xFFD166)
-    println(" Use [D-Pad/Vol] to move up/down, press [A/Pwr] to enter ")
+    println(" Use [D-Pad/Vol] to move up/down, press [A/Pwr] to enter             ")
     color(0xB44CFF)
-    println("=========================================================")
+    println("=====================================================================")
     println("")
 
-    menu_opts = [
-        action_label,
-        "Return to Hekate",
-        "Exit to TegraExplorer Menu"
-    ]
-
-    res = menu(menu_opts, default_idx, [0xFF6B8B, 0xFF6B8B, 0xFF6B8B])
+    # Pure literal arrays avoid a TegraScript v3 parser bug in unsolvedArrayClass.c
+    # (mixing literals + variables in an array literal frees the backing vector).
+    if (atmo_emu) {
+        res = menu(["Exit to TegraExplorer Menu", "Activate emuMMC CFW", "Return to Hekate"], default_idx, [0xFFAA00, 0xFF5540, 0xFF007F])
+    }.else() {
+        res = menu(["Exit to TegraExplorer Menu", "Activate sysMMC CFW", "Return to Hekate"], default_idx, [0x80F8FF, 0x00E5FF, 0x0088FF])
+    }
 
     if (res == 0) {
-        switch_environment()
-        default_idx = 1
-    }
-    if (res == 1) {
-        payload(PAYLOAD_BIN)
         exit()
     }
+    if (res == 1) {
+        switch_environment()
+        default_idx = 2
+    }
     if (res == 2) {
+        payload(PAYLOAD_BIN)
         exit()
     }
 }
