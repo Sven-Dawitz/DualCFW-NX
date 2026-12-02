@@ -1,7 +1,353 @@
-### DualCFW-NX
+# DualCFW-NX
 
-Seperating sysMMC CFW and emuMMC CFW
+Switch cleanly between an online-capable `sysMMC CFW` and an unrestricted offline `emuMMC CFW` on a single Nintendo Switch microSD card—no SD swaps, no kernel or Atmosphère hacks.
 
-without removing sd card and without kernel / atmosphere hacks
+![Version](https://img.shields.io/badge/Version-v0.3.6-blue)
+![Target](https://img.shields.io/badge/TegraExplorer--Ext-v4.2.2-0078D4)
+![Platform](https://img.shields.io/badge/Switch-Hekate_%2B_Atmosph%C3%A8re-E60012)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-more documentation to come soon
+## Why DualCFW-NX Exists
+
+Atmosphère always boots from hardcoded paths on your microSD card (`sd:/atmosphere` and `sd:/switch`). If you want both a clean, online-capable **`sysMMC CFW`** (for overlays, performance tuning, and legitimate online play) and an unrestricted offline **`emuMMC CFW`** on the same SD card, sharing those two directories risks leaking signature patches (`sys-patch`), `.nsp` installers, cheats, or risky sysmodules into your online `sysMMC CFW`.
+
+**DualCFW-NX** solves this cleanly before Horizon OS ever starts. Its pre-boot TegraScript (`sd:/startup.te`) swaps FAT32 directory pointers (`_sys` <-> `_emu`) and updates `sd:/bootloader/hekate_ipl.ini` in milliseconds with zero SD wear—so Hekate's Launch menu only ever exposes the currently active CFW environment.
+
+## Table of Contents
+
+- [Ban-Safety Notice](#ban-safety-notice)
+- [Interactive Main Menu](#interactive-main-menu)
+- [Install](#install)
+  - [Prerequisites](#prerequisites)
+  - [Step 1: Deploy DualCFW-NX Files](#step-1-deploy-dualcfw-nx-files)
+  - [Step 2: Build a Clean sysMMC CFW Base](#step-2-build-a-clean-sysmmc-cfw-base)
+  - [Step 3: Install sysMMC CFW Sysmodules, Overlays, and Applet Apps](#step-3-install-sysmmc-cfw-sysmodules-overlays-and-applet-apps)
+  - [Step 4: Harden Configuration Files](#step-4-harden-configuration-files)
+  - [Step 5: Reboot Hekate and Verify](#step-5-reboot-hekate-and-verify)
+- [How It Works](#how-it-works)
+  - [SD Card Layout](#sd-card-layout)
+  - [Future Atmosphère and Hekate Updates](#future-atmosphère-and-hekate-updates)
+  - [TegraExplorer-Ext v4.2.2 vs. TegraExplorer v4.2.0](#tegraexplorer-ext-v422-vs-tegraexplorer-v420)
+- [Ban-Safety Architecture](#ban-safety-architecture)
+- [Repository Contents](#repository-contents)
+- [Changelog](#changelog)
+- [License & Credits](#license--credits)
+
+---
+
+## Ban-Safety Notice
+
+> [!WARNING]
+> **No CFW setup can guarantee 0% ban risk when connecting to Nintendo servers.** DualCFW-NX strictly isolates your `sysMMC CFW` from your `emuMMC CFW` so signature patches (`sys-patch`), `.nsp` installers, and cheats never touch `sysMMC CFW`. You remain responsible for what you install and run on your console.  
+> See [Ban-Safety Architecture](#ban-safety-architecture) below for the exact safeguards and why cheats and Title-Override are intentionally excluded from `sysMMC CFW`.
+
+---
+
+## Interactive Main Menu
+
+Selecting **`[Switch to sysMMC CFW]`** or **`[Switch to emuMMC CFW]`** from Hekate launches TegraExplorer-Ext, which immediately executes `sd:/startup.te` in a fast, two-press workflow:
+
+### 1. Launch Switcher (`emuMMC CFW` active)
+
+![DualCFW-NX Switcher with emuMMC CFW active](docs/01_emuMMC_CFW.jpg)
+
+- **Instant Visual Distinction:** Active **`emuMMC CFW`** renders in a warm **Sunset-Orange-to-Magenta** vertical gradient, while the menu entries adopt the cool **Ice-Blue** gradient of the target **`sysMMC CFW`**. On launch, **`Activate sysMMC CFW`** is pre-selected.
+- **Normal TegraExplorer Access:** Selecting **`Exit to TegraExplorer Menu`** (or pressing **`[B]`**) exits the switcher cleanly into the regular TegraExplorer menu without changing anything.
+
+### 2. Press `[A]` to Switch (`sysMMC CFW` active)
+
+![DualCFW-NX Switcher with sysMMC CFW active](docs/02_sysMMC_CFW.jpg)
+
+- **Pre-Flight Validation & Full Rollback:** Pressing **`[A]`** validates directory parity (`validate_environment()`), rejects ambiguous dual-parked states (`_sys` and `_emu` existing simultaneously), and atomically swaps `/atmosphere`, `/switch`, and `hekate_ipl.ini`. If any I/O error occurs during steps 1–5 (including `hekate_ipl.ini` replacement), `switch_environment()` performs a full rollback.
+- **Ready to Boot:** Once swapped, the banner flips to cool **Ice-Cyan-to-Blue** and the cursor automatically jumps to **`Return to Hekate`**.
+
+### 3. Press `[A]` Again to Return to Hekate
+
+![Hekate Launch menu with sysMMC CFW active](docs/03_hekate_launch.jpg)
+
+- **Failsafe Hekate Launch Menu:** A second **`[A]`** press chainloads `sd:/bootloader/update.bin` straight back into Hekate. Only the currently active CFW profile (**`sysMMC CFW`**) is bootable alongside **`sysMMC Semi-Stock`**, **`LineageOS`**, and **`Switch to emuMMC CFW`**—making accidental cross-boots impossible.
+
+---
+
+## Install
+
+### Prerequisites
+
+- **MicroSD Card:** Formatted as **FAT32** *(exFAT is strongly discouraged on Nintendo Switch due to corruption risks)*.
+- **Starting State:** Your SD card already has a working **`emuMMC CFW`** setup currently active in `sd:/atmosphere` and `sd:/switch`. This guide builds a fresh, clean **`sysMMC CFW`** alongside it inside `sd:/atmosphere_sys` and `sd:/switch_sys`.
+- **Hekate & Payloads:** Hekate installed with `sd:/bootloader/update.bin` present, plus **[TegraExplorer-Ext v4.2.2](https://github.com/sthetix/TegraExplorer-Ext/releases)** *(standard TegraExplorer v4.2.0 also works; see [TegraExplorer-Ext v4.2.2 vs. TegraExplorer v4.2.0](#tegraexplorer-ext-v422-vs-tegraexplorer-v420))*.
+- **PC Connection:** Boot your Switch into **Hekate**, open **Tools → USB Tools → SD Card**, and connect it to your PC via USB-C.
+- **Backup:** Before making any changes, back up your existing `sd:/atmosphere/`, `sd:/switch/`, and `sd:/bootloader/hekate_ipl.ini` to your PC—just to be safe.
+
+### Step 1: Deploy DualCFW-NX Files
+
+This repository mirrors the Nintendo Switch microSD card layout 1:1. Copy its core bootloader and script files into the matching paths on your SD card:
+
+1. Copy `startup.te` to the SD root:
+   - `sd:/startup.te`
+2. Copy the Hekate INI templates and boot icons into `sd:/bootloader/`:
+   - `sd:/bootloader/hekate_ipl_sys.ini`
+   - `sd:/bootloader/hekate_ipl_emu.ini`
+   - `sd:/bootloader/res/stock_boot.bmp`
+   - `sd:/bootloader/res/sys_cfw_boot.bmp`
+   - `sd:/bootloader/res/emu_boot.bmp`
+   - `sd:/bootloader/res/icon_android_hue.bmp`
+3. Overwrite your active `sd:/bootloader/hekate_ipl.ini` with a copy of **`hekate_ipl_emu.ini`** *(matching your currently active `emuMMC CFW` state)*.
+   > **Note on Hekate INI entries:** Both templates include `[sysMMC Semi-Stock]`, `kip1=atmosphere/kips/*` (for optional KIPs), and a `[LineageOS]` boot entry. If you do not use Switchroot Android, you can leave or comment out the `[LineageOS]` block with `;`. To install LineageOS on Switch, see the official [LineageOS Switch Installation Guide](https://wiki.lineageos.org/devices/nx_tab/).
+4. Place **[TegraExplorer-Ext v4.2.2](https://github.com/sthetix/TegraExplorer-Ext/releases)** at:
+   - `sd:/bootloader/payloads/TegraExplorer.bin`
+5. Verify that Hekate's reboot chainload payload exists at:
+   - `sd:/bootloader/update.bin`
+
+*(You will copy DualCFW-NX's `SaltySD/exceptions.txt` right after extracting SaltyNX in Step 3 so SaltyNX's default file cannot accidentally overwrite it.)*
+
+### Step 2: Build a Clean sysMMC CFW Base
+
+1. Create two empty directories in the root of your SD card:
+   - `sd:/atmosphere_sys`
+   - `sd:/switch_sys`
+2. Download the latest official **[Atmosphère](https://github.com/Atmosphere-NX/Atmosphere/releases)** `.zip` release.
+3. Extract the contents of the archive's `atmosphere/` directory into **`sd:/atmosphere_sys/`** *(so `sd:/atmosphere_sys/package3`, `sd:/atmosphere_sys/hbl.nsp`, `sd:/atmosphere_sys/config_templates/`, etc. are in place)*.
+4. Ensure `hbmenu.nro` from the Atmosphère release is present at `sd:/hbmenu.nro`.
+
+### Step 3: Install sysMMC CFW Sysmodules, Overlays, and Applet Apps
+
+> [!IMPORTANT]
+> **Extraction Rule:** Most homebrew `.zip` releases contain `atmosphere/...` and `switch/...` folders. Extract every `atmosphere/...` path into **`sd:/atmosphere_sys/...`** and every `switch/...` path into **`sd:/switch_sys/...`** *(while `emuMMC CFW` is currently active)*. Shared directories (`SaltySD/`, `config/`, `emuiibo/`) go straight to the SD root (`sd:/`).
+
+#### Sysmodules & Overlays
+
+The core stack below equips your clean `sysMMC CFW` with an in-game overlay menu (**Ultrahand**), performance and frame-rate tuning (**sys-clk**, **SaltyNX**, **FPSLocker**, **ReverseNX-RT**, **Status Monitor**), display/audio/battery utilities (**Fizeau**, **MasterVolume**, **ChargeCap**), background FTP (**sys-ftpd-light**), and virtual Amiibo (**emuiibo**)—without signature patches or cheat modules.
+
+| Tool | Download | Target Paths (`_sys` & Shared) |
+|---|---|---|
+| **nx-ovlloader** *(Ultrahand fork)* | [Releases](https://github.com/ppkantorski/nx-ovlloader/releases) | `sd:/atmosphere_sys/contents/420000000007E51A/`, `sd:/atmosphere_sys/contents/420000000007E51B/` |
+| **Ultrahand Overlay** | [Releases](https://github.com/ppkantorski/Ultrahand-Overlay/releases) | `sd:/switch_sys/.overlays/ovlmenu.ovl` *(Tip: `sdout.zip` bundles `nx-ovlloader`, `ovlmenu.ovl`, and `sd:/config/ultrahand/` together)* |
+| **ovlSysmodules** *(runtime toggler)* | [Releases](https://github.com/WerWolv/ovl-sysmodules/releases) | `sd:/switch_sys/.overlays/ovlSysmodules.ovl` |
+| **SaltyNX** *(core)* | [Releases](https://github.com/masagrator/SaltyNX/releases) | `sd:/atmosphere_sys/contents/0000000000534C56/`, `sd:/atmosphere_sys/exefs_patches/SaltyNX_Fixes/`, `sd:/SaltySD/` |
+| **FPSLocker** | [Releases](https://github.com/masagrator/FPSLocker/releases) | `sd:/switch_sys/.overlays/FPSLocker.ovl` |
+| **ReverseNX-RT** | [Releases](https://github.com/masagrator/ReverseNX-RT/releases) | `sd:/switch_sys/.overlays/ReverseNX-RT-ovl.ovl` |
+| **sys-clk** *(clock & fan profiles)* | [Releases](https://github.com/retronx-team/sys-clk/releases) | `sd:/atmosphere_sys/contents/00FF0000636C6BFF/`, `sd:/switch_sys/.overlays/sys-clk-overlay.ovl`, `sd:/config/sys-clk/` |
+| **Status Monitor Overlay** | [Releases](https://github.com/ppkantorski/Status-Monitor-Overlay/releases) | `sd:/switch_sys/.overlays/Status-Monitor-Overlay.ovl` |
+| **Fizeau** *(screen color profiles)* | [Releases](https://github.com/averne/Fizeau/releases) | `sd:/atmosphere_sys/contents/0100000000000F12/`, `sd:/atmosphere_sys/exefs_patches/nvnflinger_cmu/`, `sd:/switch_sys/.overlays/Fizeau.ovl`, `sd:/config/Fizeau/` |
+| **MasterVolume** *(audio boost)* | [Releases](https://github.com/averne/MasterVolume/releases) | `sd:/atmosphere_sys/exefs_patches/audio_mastervolume/`, `sd:/switch_sys/.overlays/MasterVolume.ovl` |
+| **ChargeCap** *(battery charge limiter)* | [Releases](https://github.com/aoihera/ChargeCap/releases) | `sd:/atmosphere_sys/contents/42000000000000C0/`, `sd:/switch_sys/.overlays/ChargeCap.ovl` |
+| **sys-ftpd-light** *(background FTP)* | [Releases](https://github.com/cathery/sys-ftpd-light/releases) | `sd:/atmosphere_sys/contents/420000000000000E/`, `sd:/config/sys-ftpd/` |
+| **emuiibo** *(virtual Amiibo)* | [Releases](https://github.com/XorTroll/emuiibo/releases) | From `SdOut/`: `sd:/atmosphere_sys/contents/0100000000000352/`, `sd:/switch_sys/.overlays/emuiibo.ovl`, `sd:/emuiibo/` *(download/manage Amiibos via `amiigo.nro` in `emuMMC CFW`)* |
+
+> [!IMPORTANT]
+> **Apply DualCFW-NX's SaltyNX Exceptions:** After extracting SaltyNX, copy **`SaltySD/exceptions.txt`** from this repository to **`sd:/SaltySD/exceptions.txt`**, overwriting SaltyNX's default file so all Nintendo first-party online titles are excluded from injection.  
+> **Keep `sd:/switch_sys/` Minimal:** Skip any optional companion `.nro` apps bundled in the archives above (such as `Ultrahand-Reload.nro`, `sys-clk-manager.nro`, or `Fizeau.nro`)—everything is controlled through overlays, leaving only `JKSV` and `NX-Activity-Log` inside `sd:/switch_sys/`.
+
+#### Applet-Mode Homebrew Utilities (`sd:/switch_sys/`)
+
+Both utilities below run cleanly in **Applet Mode** via the Album—no Title-Override required:
+
+- **JKSV** *(save manager)* — [Releases](https://github.com/J-D-K/JKSV/releases) → `sd:/switch_sys/JKSV/JKSV.nro`
+- **NX-Activity-Log** *(playtime stats)* — [Releases](https://github.com/aoihera/NX-Activity-Log/releases) → `sd:/switch_sys/NX-Activity-Log/NX-Activity-Log.nro`
+
+Do **not** install `.nsp` installers (`DBI`, `Tinfoil`, `Sphaira`) or cheat tools (`EdiZon`, `Breeze`) inside `sd:/switch_sys/`.
+
+### Step 4: Harden Configuration Files
+
+1. **Edit `sd:/exosphere.ini`:**  
+   `exosphere.ini` is intentionally not bundled in this repository so you do not overwrite future Atmosphère defaults. Open your existing `sd:/exosphere.ini` (or create it in the SD root) and verify `blank_prodinfo_sysmmc=0` and `blank_prodinfo_emummc=1`:
+   ```ini
+   [exosphere]
+   debugmode=1
+   debugmode_user=0
+   disable_user_exception_handlers=0
+   enable_user_pmu_access=0
+   blank_prodinfo_sysmmc=0
+   blank_prodinfo_emummc=1
+   allow_writing_to_cal_sysmmc=0
+   log_port=0
+   log_baud_rate=115200
+   log_inverted=0
+   ```
+2. **Disable Title-Override (`sd:/atmosphere_sys/config/override_config.ini`):**  
+   Copy `override_config.ini` from `sd:/atmosphere_sys/config_templates/` into `sd:/atmosphere_sys/config/` and set `override_any_app=false` under `[hbl_config]`:
+   ```ini
+   [hbl_config]
+   override_any_app=false
+   ```
+   *(Atmosphère's built-in Album default—tapping Album opens the Homebrew Menu in Applet Mode, holding `R` opens the regular Album—remains active automatically without setting `override_key_0`.)*
+3. **Keep Hosts Clean (`sd:/atmosphere_sys/hosts/`):**  
+   Ensure there is **no** `sysmmc.txt` or custom `default.txt` blocking general Nintendo domains (`*nintendo.com` / `*nintendo.net`). Leaving `sd:/atmosphere_sys/hosts/` empty lets Atmosphère automatically create its built-in telemetry-only `default.txt` on first boot (see [DNS.mitm & Hosts](#5-dnsmitm--hosts-atmospherehosts) below for details).
+
+### Step 5: Reboot Hekate and Verify
+
+1. Verify that your SD root contains these exact entries:
+   - `sd:/atmosphere` *(active `emuMMC CFW`)*
+   - `sd:/atmosphere_sys` *(parked `sysMMC CFW`)*
+   - `sd:/switch` *(active `emuMMC CFW`)*
+   - `sd:/switch_sys` *(parked `sysMMC CFW`)*
+   - `sd:/startup.te`
+2. Safely eject USB in Hekate, return to the Hekate Home screen, and select **Reboot → Normal** *(on modchipped **Mariko** / **Erista** consoles)* or re-inject Hekate *(on unpatched **Erista** RCM consoles without AutoRCM)*. Simply mounting and unmounting the SD card via USB Tools does **not** reload `sd:/bootloader/hekate_ipl.ini` in memory.
+3. Open **Launch** and select **`[Switch to sysMMC CFW]`**.
+4. The switcher launches displaying the **`emuMMC CFW`** banner with **`Activate sysMMC CFW`** pre-selected. Press **`[A]`**.
+5. The banner flips to **`sysMMC CFW`** (Ice-Blue) and the cursor moves to **`Return to Hekate`**. Press **`[A]`** again to chainload back into Hekate—your Launch menu now displays **`[sysMMC CFW]`** and **`[Switch to emuMMC CFW]`**.
+
+---
+
+## How It Works
+
+### SD Card Layout
+
+Only the two profile-specific directories (`sd:/atmosphere` and `sd:/switch`) plus `sd:/bootloader/hekate_ipl.ini` are swapped. Shared directories (`sd:/config`, `sd:/SaltySD`, and `sd:/emuiibo`) remain in the SD root so common settings do not have to be duplicated—unused sysmodule configs in `sd:/config` are never loaded if their sysmodule is absent from `sd:/atmosphere/contents/`, while overlays inside `sd:/switch/.overlays/` are automatically isolated per profile.
+
+```text
+sd:/
+├── startup.te                      # DualCFW-NX switcher (auto-run by TegraExplorer)
+├── exosphere.ini                   # Shared: PRODINFO blanking per MMC (user-edited)
+├── hbmenu.nro                      # Shared: Homebrew Menu binary
+├── atmosphere/                     # ACTIVE profile (swapped with _sys or _emu)
+├── atmosphere_sys/ (or _emu/)      # PARKED profile (never both simultaneously)
+├── switch/                         # ACTIVE homebrew & .overlays (swapped with _sys
+│                                   # or _emu)
+├── switch_sys/ (or _emu/)          # PARKED homebrew & .overlays
+├── config/                         # Shared tool configs (sys-clk, Ultrahand, Fizeau,
+│                                   # sys-ftpd)
+├── emuiibo/                        # Shared virtual Amiibo data & overlay languages
+├── SaltySD/
+│   └── exceptions.txt              # Global SaltyNX online-game blacklist
+└── bootloader/
+    ├── hekate_ipl.ini              # Active Hekate menu (overwritten on each switch)
+    ├── hekate_ipl_sys.ini          # Template used when sysMMC CFW is active
+    ├── hekate_ipl_emu.ini          # Template used when emuMMC CFW is active
+    ├── update.bin                  # Hekate chainload payload for reboot
+    ├── payloads/
+    │   └── TegraExplorer.bin       # TegraExplorer-Ext v4.2.2 (or TegraExplorer v4.2.0)
+    └── res/
+        ├── stock_boot.bmp          # Hekate icon: sysMMC Semi-Stock
+        ├── sys_cfw_boot.bmp        # Hekate icon: sysMMC CFW
+        ├── emu_boot.bmp            # Hekate icon: emuMMC CFW
+        └── icon_android_hue.bmp    # Hekate icon: LineageOS (optional)
+```
+
+### Future Atmosphère and Hekate Updates
+
+- **Updating Atmosphère:** Whenever a new Atmosphère release arrives, update **both** the active `sd:/atmosphere/` directory **and** the parked `sd:/atmosphere_sys/` or `sd:/atmosphere_emu/` directory so both profiles stay compatible with your Horizon OS firmware.
+- **Editing Hekate boot entries:** Always apply permanent changes to **`sd:/bootloader/hekate_ipl_sys.ini`** and **`sd:/bootloader/hekate_ipl_emu.ini`**—never only to `sd:/bootloader/hekate_ipl.ini`, because `startup.te` overwrites `hekate_ipl.ini` on every profile switch.
+
+### TegraExplorer-Ext v4.2.2 vs. TegraExplorer v4.2.0
+
+- **[TegraExplorer-Ext v4.2.2](https://github.com/sthetix/TegraExplorer-Ext/releases)** *(recommended):* Launches `sd:/startup.te` immediately with no extra prompts.
+- **[TegraExplorer v4.2.0](https://github.com/suchmememanyskill/TegraExplorer/releases)** *(also supported):* Works properly as well, but due to its different startup key-handling mechanism it pauses before running `sd:/startup.te` and requires one extra button press (`[A]`) to dismiss the prompt—which is why `v4.2.2` is recommended.
+
+---
+
+## Ban-Safety Architecture
+
+### 1. No `sys-patch` and No `.nsp` Installers in `sysMMC CFW`
+
+`sys-patch` (`420000000000000B`) patches Horizon OS signature/ticket checks (`fs`, `es`, `ldr`, `ncm`) to run unsigned `.nsp`/`.xci` titles and forwarders. Atmosphère runs `.nro` homebrew and `.ovl` overlays natively without signature patches. Keep `sys-patch` and `.nsp` installers (`DBI`, `Tinfoil`, `Sphaira`) strictly inside `emuMMC CFW`.
+
+### 2. No Cheats in `sysMMC CFW`
+
+Do **not** install cheat tools (`EdiZon`, `Breeze`) or place cheat files inside `sd:/atmosphere_sys/contents/<TitleID>/cheats/`. The mere presence of cheat files under `atmosphere/contents/<TitleID>/cheats/` causes Atmosphère's cheat module (`dmnt:cht`) to hook the game process, and master cheat blocks enclosed in curly braces `{...}` are activated **automatically** on launch—even if `dmnt_cheats_enabled_by_default = u8!0x0` is set in `system_settings.ini`. In first-party Nintendo online titles such as *Mario Kart 8 Deluxe* or *Splatoon 3*, that alone can trigger an automatic ban. DualCFW-NX therefore keeps `sysMMC CFW` completely free of cheats.
+
+### 3. Title-Override Disabled (Applet Mode Only)
+
+Setting `override_any_app=false` in `sd:/atmosphere_sys/config/override_config.ini` prevents hijacking legitimate games to launch the Homebrew Menu. The clean `sysMMC CFW` utilities (`JKSV` and `NX-Activity-Log`) only require **Applet Mode** via the Album.
+
+### 4. Serial Number Blanking (`sd:/exosphere.ini`)
+
+- **`blank_prodinfo_sysmmc=0`** keeps your genuine serial number intact in `sysMMC` for Nintendo Switch Online (NSO), eShop, and Cloud Saves.
+- **`blank_prodinfo_emummc=1`** blanks PRODINFO in `emuMMC` as a failsafe against accidental online exposure.
+
+### 5. DNS.mitm & Hosts (`atmosphere/hosts/`)
+
+Per [Atmosphère's official `dns_mitm` documentation](https://github.com/Atmosphere-NX/Atmosphere/blob/master/docs/features/dns_mitm.md), Atmosphère automatically creates `/atmosphere/hosts/default.txt` if missing and prepends its built-in telemetry redirections by default:
+
+```text
+# Nintendo telemetry servers
+127.0.0.1 receive-%.dg.srv.nintendo.net receive-%.er.srv.nintendo.net
+```
+
+- **In `sysMMC CFW`:** Keep Atmosphère's auto-generated `default.txt` intact. It blocks only crash/diagnostic telemetry servers while leaving NSO, eShop, and matchmaking untouched. Do **not** add full Nintendo domain blocks (`*nintendo.com`, `*nintendo.net`).
+- **In `emuMMC CFW`:** Use `emummc.txt` inside your `emuMMC` `hosts/` directory to block **all** Nintendo servers completely.
+
+### 6. SaltyNX Online Exceptions (`sd:/SaltySD/exceptions.txt`)
+
+SaltyNX (`0000000000534C56`) injects into games at launch for **FPSLocker** and **ReverseNX-RT**. The included [SaltySD/exceptions.txt](SaltySD/exceptions.txt) uses the `X<TitleID>` prefix to disable SaltyNX injection completely for major Nintendo first-party online titles (*Mario Kart 8 Deluxe*, *Super Smash Bros. Ultimate*, *Splatoon 2/3*, *Animal Crossing: New Horizons*, *Pokémon*, *Super Mario Maker 2*, *Mario Party*, *Switch Sports*, etc.), along with the standard YouTube infinite-loop workaround.
+
+### 7. Virtual Amiibo (`emuiibo`)
+
+`emuiibo` emulates Amiibo figures at the NFC system service level without injecting into or modifying game code, making it invisible to games and safe to leave loaded by default in `sysMMC CFW`. Because `sd:/emuiibo/` is shared between both profiles, keep downloading and managing virtual Amiibos (e.g., via `amiigo.nro`) inside **`emuMMC CFW`** so `sysMMC CFW` contains only the absolute minimum `.nro` apps.
+
+---
+
+## Repository Contents
+
+| Path | Description |
+|---|---|
+| [startup.te](startup.te) | TegraScript v3 pre-boot environment switcher |
+| [bootloader/hekate_ipl_sys.ini](bootloader/hekate_ipl_sys.ini) | Hekate Launch config for active `sysMMC CFW` (`sysMMC Semi-Stock`, `sysMMC CFW`, `LineageOS`, switch trigger) |
+| [bootloader/hekate_ipl_emu.ini](bootloader/hekate_ipl_emu.ini) | Hekate Launch config for active `emuMMC CFW` (`sysMMC Semi-Stock`, `emuMMC CFW`, `LineageOS`, switch trigger) |
+| `bootloader/res/*.bmp` | Hekate boot icons (`stock_boot.bmp`, `sys_cfw_boot.bmp`, `emu_boot.bmp`, `icon_android_hue.bmp`) |
+| [SaltySD/exceptions.txt](SaltySD/exceptions.txt) | SaltyNX injection blacklist for Nintendo first-party online titles & YouTube fix |
+| `docs/*.jpg` | README screenshots *(documentation only—do not copy to SD card)* |
+| [LICENSE](LICENSE) | MIT License |
+
+---
+
+## Changelog
+
+### v0.3.6 (2026-12-02)
+- Added comprehensive `README.md` covering installation, clean `sysMMC CFW` setup, ban-safety architecture, SD card layout, update guidance, and full changelog.
+- Added real hardware screenshots of both switcher states and the Hekate Launch menu under `docs/`.
+- Bumped `startup.te` version string to `v0.3.6`.
+
+### v0.3.5 (2026-11-25)
+- Restructured the repository to mirror the Switch microSD card layout 1:1 (`bootloader/hekate_ipl_sys.ini`, `bootloader/hekate_ipl_emu.ini`).
+- Bundled all four referenced Hekate `.bmp` boot icons under `bootloader/res/`.
+- Updated the `[LineageOS]` icon path in both Hekate INIs to `bootloader/res/icon_android_hue.bmp`.
+
+### v0.3.4 (2026-11-24)
+- Mapped menu index `0` to `Exit to TegraExplorer Menu` so pressing `[B]` never accidentally triggers a profile swap.
+- Extracted `update_globals()` so both `validate_environment()` and `throw_fatal()` display a live filesystem state snapshot.
+- Deduplicated `switch_environment()` and added full rollback support on Step 5 (`hekate_ipl.ini` copy failure).
+- Fixed a TegraScript v3 array-literal parser bug (`unsolvedArrayClass.c`) by passing pure literal arrays inline to `menu()`.
+- Aligned UI frames and right-aligned author credit to 69 characters (accounting for TegraScript `println()` auto-spacing), added target-profile menu color gradients, and calmed the `throw_fatal()` error palette.
+- Added MIT `LICENSE`.
+
+### v0.3.3 (2026-11-20)
+- Finalized the interactive main menu layout and color polish.
+
+### v0.3.2 (2026-11-20)
+- Refined main menu colors and visual styling.
+
+### v0.3.1 (2026-11-20)
+- Iterative layout and usability improvements to the interactive main menu.
+
+### v0.3.0 (2026-11-20)
+- Added the interactive, colored main menu loop while keeping core validation and directory-swap logic unchanged.
+
+### v0.2.0 (2026-11-20)
+- Simplified success output and added initial support for returning to TegraExplorer after script completion.
+
+### v0.1.2 (2026-11-20)
+- Fixed Hekate reboot chainloading by pointing `PAYLOAD_BIN` to `sd:/bootloader/update.bin`.
+
+### v0.1.1 (2026-11-20)
+- Rewrote compound conditions as nested single `if` statements for reliable TegraScript v3 parsing.
+
+### v0.1.0 (2026-11-20)
+- Initial release with `startup.te`, `hekate_ipl_sys.ini`, `hekate_ipl_emu.ini`, and `SaltySD/exceptions.txt`.
+
+---
+
+## License & Credits
+
+Licensed under the [MIT License](LICENSE) — Copyright (c) 2026 **Sven-Dawitz (DaveOwnt)**.
+
+### Credits & Third-Party Assets
+
+- **[Atmosphère](https://github.com/Atmosphere-NX/Atmosphere)** by SciresM
+- **[Hekate](https://github.com/CTCaer/hekate)** by CTCaer
+- **[TegraExplorer](https://github.com/suchmememanyskill/TegraExplorer)** by suchmememanyskill & **[TegraExplorer-Ext](https://github.com/sthetix/TegraExplorer-Ext)** by sthetix
+- **[SaltyNX](https://github.com/masagrator/SaltyNX)** by masagrator
+- **Third-Party Boot Icons (`bootloader/res/`):** Bundled for convenience and remain the property of their respective authors:
+  - `stock_boot.bmp`, `sys_cfw_boot.bmp`, `emu_boot.bmp` — Switch community Hekate icon packs (widely distributed via HATS / DeepSea).
+  - `icon_android_hue.bmp` — [Switchroot](https://wiki.lineageos.org/devices/nx_tab/) (LineageOS for Nintendo Switch).

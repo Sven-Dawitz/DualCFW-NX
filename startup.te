@@ -1,10 +1,10 @@
 # ==============================================================================
 # CFW Environment Switcher (sysMMC CFW <-> emuMMC CFW)
-# 2026 by DaveOwnt | Version: v0.3.4
+# 2026 by DaveOwnt | Version: v0.3.6
 # Target: TegraExplorer-Ext v4.2.2 (TegraScript v3)
 # ==============================================================================
 
-SCRIPT_VER  = "v0.3.4"
+SCRIPT_VER  = "v0.3.6"
 PAYLOAD_BIN = "sd:/bootloader/update.bin"
 INI_ACTIVE  = "sd:/bootloader/hekate_ipl.ini"
 INI_SYS     = "sd:/bootloader/hekate_ipl_sys.ini"
