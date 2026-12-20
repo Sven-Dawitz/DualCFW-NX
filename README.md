@@ -2,7 +2,7 @@
 
 Switch cleanly between an online-capable `sysMMC CFW` and an unrestricted offline `emuMMC CFW` on a single Nintendo Switch microSD card—no SD swaps, no kernel or Atmosphère hacks.
 
-![Version](https://img.shields.io/badge/Version-v0.3.6-blue)
+![Version](https://img.shields.io/badge/Version-v0.3.7-blue)
 ![Target](https://img.shields.io/badge/TegraExplorer--Ext-v4.2.2-0078D4)
 ![Platform](https://img.shields.io/badge/Switch-Hekate_%2B_Atmosph%C3%A8re-E60012)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
@@ -24,11 +24,13 @@ Atmosphère always boots from hardcoded paths on your microSD card (`sd:/atmosph
   - [Step 3: Install sysMMC CFW Sysmodules, Overlays, and Applet Apps](#step-3-install-sysmmc-cfw-sysmodules-overlays-and-applet-apps)
   - [Step 4: Harden Configuration Files](#step-4-harden-configuration-files)
   - [Step 5: Reboot Hekate and Verify](#step-5-reboot-hekate-and-verify)
+- [Updating Firmware & CFW](#updating-firmware--cfw)
 - [How It Works](#how-it-works)
   - [SD Card Layout](#sd-card-layout)
-  - [Future Atmosphère and Hekate Updates](#future-atmosphère-and-hekate-updates)
+  - [Editing hekate_ipl.ini](#editing-hekate_iplini)
   - [TegraExplorer-Ext v4.2.2 vs. TegraExplorer v4.2.0](#tegraexplorer-ext-v422-vs-tegraexplorer-v420)
 - [Ban-Safety Architecture](#ban-safety-architecture)
+- [Downloads](#downloads)
 - [Repository Contents](#repository-contents)
 - [Changelog](#changelog)
 - [License & Credits](#license--credits)
@@ -117,23 +119,23 @@ This repository mirrors the Nintendo Switch microSD card layout 1:1. Copy its co
 
 #### Sysmodules & Overlays
 
-The core stack below equips your clean `sysMMC CFW` with an in-game overlay menu (**Ultrahand**), performance and frame-rate tuning (**sys-clk**, **SaltyNX**, **FPSLocker**, **ReverseNX-RT**, **Status Monitor**), display/audio/battery utilities (**Fizeau**, **MasterVolume**, **ChargeCap**), background FTP (**sys-ftpd-light**), and virtual Amiibo (**emuiibo**)—without signature patches or cheat modules.
+Download the latest releases from the centralized [Downloads](#downloads) section below. The core stack equips your clean `sysMMC CFW` with an in-game overlay menu (**Ultrahand**), performance and frame-rate tuning (**sys-clk**, **SaltyNX**, **FPSLocker**, **ReverseNX-RT**, **Status Monitor**), display/audio/battery utilities (**Fizeau**, **MasterVolume**, **ChargeCap**), background FTP (**sys-ftpd**), and virtual Amiibo (**emuiibo**)—without signature patches or cheat modules.
 
-| Tool | Download | Target Paths (`_sys` & Shared) |
-|---|---|---|
-| **nx-ovlloader** *(Ultrahand fork)* | [Releases](https://github.com/ppkantorski/nx-ovlloader/releases) | `sd:/atmosphere_sys/contents/420000000007E51A/`, `sd:/atmosphere_sys/contents/420000000007E51B/` |
-| **Ultrahand Overlay** | [Releases](https://github.com/ppkantorski/Ultrahand-Overlay/releases) | `sd:/switch_sys/.overlays/ovlmenu.ovl` *(Tip: `sdout.zip` bundles `nx-ovlloader`, `ovlmenu.ovl`, and `sd:/config/ultrahand/` together)* |
-| **ovlSysmodules** *(runtime toggler)* | [Releases](https://github.com/WerWolv/ovl-sysmodules/releases) | `sd:/switch_sys/.overlays/ovlSysmodules.ovl` |
-| **SaltyNX** *(core)* | [Releases](https://github.com/masagrator/SaltyNX/releases) | `sd:/atmosphere_sys/contents/0000000000534C56/`, `sd:/atmosphere_sys/exefs_patches/SaltyNX_Fixes/`, `sd:/SaltySD/` |
-| **FPSLocker** | [Releases](https://github.com/masagrator/FPSLocker/releases) | `sd:/switch_sys/.overlays/FPSLocker.ovl` |
-| **ReverseNX-RT** | [Releases](https://github.com/masagrator/ReverseNX-RT/releases) | `sd:/switch_sys/.overlays/ReverseNX-RT-ovl.ovl` |
-| **sys-clk** *(clock & fan profiles)* | [Releases](https://github.com/retronx-team/sys-clk/releases) | `sd:/atmosphere_sys/contents/00FF0000636C6BFF/`, `sd:/switch_sys/.overlays/sys-clk-overlay.ovl`, `sd:/config/sys-clk/` |
-| **Status Monitor Overlay** | [Releases](https://github.com/ppkantorski/Status-Monitor-Overlay/releases) | `sd:/switch_sys/.overlays/Status-Monitor-Overlay.ovl` |
-| **Fizeau** *(screen color profiles)* | [Releases](https://github.com/averne/Fizeau/releases) | `sd:/atmosphere_sys/contents/0100000000000F12/`, `sd:/atmosphere_sys/exefs_patches/nvnflinger_cmu/`, `sd:/switch_sys/.overlays/Fizeau.ovl`, `sd:/config/Fizeau/` |
-| **MasterVolume** *(audio boost)* | [Releases](https://github.com/averne/MasterVolume/releases) | `sd:/atmosphere_sys/exefs_patches/audio_mastervolume/`, `sd:/switch_sys/.overlays/MasterVolume.ovl` |
-| **ChargeCap** *(battery charge limiter)* | [Releases](https://github.com/aoihera/ChargeCap/releases) | `sd:/atmosphere_sys/contents/42000000000000C0/`, `sd:/switch_sys/.overlays/ChargeCap.ovl` |
-| **sys-ftpd-light** *(background FTP)* | [Releases](https://github.com/cathery/sys-ftpd-light/releases) | `sd:/atmosphere_sys/contents/420000000000000E/`, `sd:/config/sys-ftpd/` |
-| **emuiibo** *(virtual Amiibo)* | [Releases](https://github.com/XorTroll/emuiibo/releases) | From `SdOut/`: `sd:/atmosphere_sys/contents/0100000000000352/`, `sd:/switch_sys/.overlays/emuiibo.ovl`, `sd:/emuiibo/` *(download/manage Amiibos via `amiigo.nro` in `emuMMC CFW`)* |
+| Tool                                                       | Target Paths (`_sys` & Shared)                                                                                                                                                      |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **nx-ovlloader** *(Ultrahand fork — required host loader)* | `sd:/atmosphere_sys/contents/420000000007E51A/`, `sd:/atmosphere_sys/contents/420000000007E51B/`                                                                                    |
+| **Ultrahand Overlay** *(overlay menu UI)*                  | `sd:/switch_sys/.overlays/ovlmenu.ovl` *(Tip: `sdout.zip` bundles both `nx-ovlloader` and `ovlmenu.ovl` + `sd:/config/ultrahand/`)*                                                 |
+| **ovlSysmodules** *(runtime toggler)*                      | `sd:/switch_sys/.overlays/ovlSysmodules.ovl`                                                                                                                                        |
+| **SaltyNX** *(core)*                                       | `sd:/atmosphere_sys/contents/0000000000534C56/`, `sd:/atmosphere_sys/exefs_patches/SaltyNX_Fixes/`, `sd:/SaltySD/`                                                                  |
+| **FPSLocker**                                              | `sd:/switch_sys/.overlays/FPSLocker.ovl`                                                                                                                                            |
+| **ReverseNX-RT**                                           | `sd:/switch_sys/.overlays/ReverseNX-RT-ovl.ovl`                                                                                                                                     |
+| **sys-clk** *(clock & fan profiles)*                       | `sd:/atmosphere_sys/contents/00FF0000636C6BFF/`, `sd:/switch_sys/.overlays/sys-clk-overlay.ovl`, `sd:/config/sys-clk/`                                                              |
+| **Status Monitor Overlay**                                 | `sd:/switch_sys/.overlays/Status-Monitor-Overlay.ovl`                                                                                                                               |
+| **Fizeau** *(screen color profiles)*                       | `sd:/atmosphere_sys/contents/0100000000000F12/`, `sd:/atmosphere_sys/exefs_patches/nvnflinger_cmu/`, `sd:/switch_sys/.overlays/Fizeau.ovl`, `sd:/config/Fizeau/`                    |
+| **MasterVolume** *(audio boost)*                           | `sd:/atmosphere_sys/exefs_patches/audio_mastervolume/`, `sd:/switch_sys/.overlays/MasterVolume.ovl`                                                                                 |
+| **ChargeCap** *(battery charge limiter)*                   | `sd:/atmosphere_sys/contents/42000000000000C0/`, `sd:/switch_sys/.overlays/ChargeCap.ovl`                                                                                           |
+| **sys-ftpd** *(background FTP)*                            | `sd:/atmosphere_sys/contents/420000000000000E/`, `sd:/config/sys-ftpd/`                                                                                                             |
+| **emuiibo** *(virtual Amiibo)*                             | From `SdOut/`: `sd:/atmosphere_sys/contents/0100000000000352/`, `sd:/switch_sys/.overlays/emuiibo.ovl`, `sd:/emuiibo/` *(download/manage Amiibos via `amiigo.nro` in `emuMMC CFW`)* |
 
 > [!IMPORTANT]
 > **Apply DualCFW-NX's SaltyNX Exceptions:** After extracting SaltyNX, copy **`SaltySD/exceptions.txt`** from this repository to **`sd:/SaltySD/exceptions.txt`**, overwriting SaltyNX's default file so all Nintendo first-party online titles are excluded from injection.  
@@ -141,10 +143,10 @@ The core stack below equips your clean `sysMMC CFW` with an in-game overlay menu
 
 #### Applet-Mode Homebrew Utilities (`sd:/switch_sys/`)
 
-Both utilities below run cleanly in **Applet Mode** via the Album—no Title-Override required:
+Both utilities below run cleanly in **Applet Mode** via the Album—no Title-Override required (links in [Downloads](#downloads)):
 
-- **JKSV** *(save manager)* — [Releases](https://github.com/J-D-K/JKSV/releases) → `sd:/switch_sys/JKSV/JKSV.nro`
-- **NX-Activity-Log** *(playtime stats)* — [Releases](https://github.com/aoihera/NX-Activity-Log/releases) → `sd:/switch_sys/NX-Activity-Log/NX-Activity-Log.nro`
+- **JKSV** *(save manager)* → `sd:/switch_sys/JKSV/JKSV.nro`
+- **NX-Activity-Log** *(playtime stats)* → `sd:/switch_sys/NX-Activity-Log/NX-Activity-Log.nro`
 
 Do **not** install `.nsp` installers (`DBI`, `Tinfoil`, `Sphaira`) or cheat tools (`EdiZon`, `Breeze`) inside `sd:/switch_sys/`.
 
@@ -190,6 +192,105 @@ Do **not** install `.nsp` installers (`DBI`, `Tinfoil`, `Sphaira`) or cheat tool
 
 ---
 
+## Updating Firmware & CFW
+
+##### New Firmware released by Nintendo. What to do now?
+
+> [!IMPORTANT]
+> **Golden Rule for DualCFW-NX:** Always update **Hekate** and **both Atmosphère profiles** (`sd:/atmosphere/` and `sd:/atmosphere_sys/`) **before** updating Horizon OS firmware.
+
+### Starting State: Switch to `emuMMC CFW` First
+
+Before starting, make sure **`emuMMC CFW` is currently active** (if not, switch to it via DualCFW-NX first). This keeps every folder path below unambiguous:
+- **`sd:/atmosphere/`** & **`sd:/switch/`** = **`emuMMC CFW`** *(active)*
+- **`sd:/atmosphere_sys/`** & **`sd:/switch_sys/`** = **`sysMMC CFW`** *(parked)*
+
+### Step 1: Download Updated Releases on PC
+
+Download the latest Horizon OS–compatible releases from the [Downloads](#downloads) section below:
+- **Required:** Hekate & Nyx, Atmosphère
+- **Strongly recommended:** SaltyNX, sys-clk, nx-ovlloader, Ultrahand Overlay
+- **Check for firmware updates:** Fizeau, MasterVolume, FPSLocker, ReverseNX-RT, Status Monitor Overlay, ovlSysmodules, ChargeCap, sys-ftpd, emuiibo
+- **Optional (`emuMMC CFW` only):** NXThemesInstaller *(if you use custom themes)*
+
+### Step 2: Connect the microSD Card to Your PC
+
+Choose either method (and optionally back up `sd:/atmosphere/`, `sd:/atmosphere_sys/`, `sd:/switch/`, `sd:/switch_sys/`, and `sd:/bootloader/` first):
+- **Hekate USB:** Boot into Hekate, open **Tools → USB Tools → SD Card**, and connect via USB-C.
+- **USB 3.0 SD Card Reader *(recommended for large updates & backups)*:** Power off the Switch, remove the microSD card, and insert it into a USB 3.0 card reader on your PC—dramatically faster than USB 2.0, especially when taking backups.
+
+### Step 3: Remove Custom Themes (`emuMMC CFW` Only)
+
+If you use a custom Home Menu theme inside `emuMMC CFW`, remove it before updating Horizon OS to prevent a boot crash *(no custom themes should exist in `sd:/atmosphere_sys/` / `sysMMC CFW`)*:
+- **Option A (via app, before mounting the SD card):** Open **NXThemesInstaller** inside `emuMMC CFW` and uninstall your custom theme.
+- **Option B (via PC / USB or SD card reader):** Delete `sd:/atmosphere/contents/0100000000001000/` *(your active `emuMMC CFW` folder)*.
+
+### Step 4: Update Hekate (Applies to Both Profiles)
+
+1. Extract the `bootloader/` folder from the Hekate `.zip` to your SD root (`sd:/`) and overwrite existing files. Your `hekate_ipl*.ini` templates, icons (`bootloader/res/`), and `TegraExplorer.bin` remain intact, while `sd:/bootloader/update.bin` is updated automatically.
+2. *(Optional)* Copy the new `hekate_ctcaer_*.bin` to `sd:/payload.bin` if your modchip or RCM loader boots from `sd:/payload.bin` (and update `fusee.bin` in `sd:/bootloader/payloads/` if used).
+
+*(See [Editing `hekate_ipl.ini`](#editing-hekate_iplini) below before modifying any Hekate boot entries.)*
+
+### Step 5: Update Atmosphère in Both Profiles
+
+1. Copy the new `hbmenu.nro` to `sd:/hbmenu.nro`.
+2. Copy the contents of the `atmosphere/` folder from the Atmosphère `.zip` **twice** (merge & overwrite):
+   - Into **`sd:/atmosphere/`** *(`emuMMC CFW`)*
+   - Into **`sd:/atmosphere_sys/`** *(`sysMMC CFW`)*
+3. Copy Atmosphère's built-in utilities (`switch/daybreak.nro`, `switch/haze.nro`, and `switch/reboot_to_payload.nro`) into **`sd:/switch/`** *(`emuMMC CFW` only—leave them out of `sd:/switch_sys/` to keep `sysMMC CFW` minimal)*.
+
+### Step 6: Update Sysmodules, Overlays, and Shared Folders
+
+Update each component across **both** profiles (`sd:/atmosphere/` + `sd:/atmosphere_sys/`, and `sd:/switch/.overlays/` + `sd:/switch_sys/.overlays/`). Companion `.nro` apps (`Ultrahand-Reload.nro`, `sys-clk-manager.nro`, `Fizeau.nro`) may be copied into **`sd:/switch/`** (`emuMMC CFW`) if you use them there, but should be **omitted from `sd:/switch_sys/`** to keep `sysMMC CFW` minimal.
+
+- **nx-ovlloader** & **Ultrahand Overlay:** Copy `atmosphere/contents/420000000007E51A/` and `420000000007E51B/` into both `atmosphere` folders, and `ovlmenu.ovl` into both `.overlays` folders *(or extract `sdout.zip` accordingly + `sd:/config/ultrahand/`)*. Optionally copy `switch/Ultrahand-Reload/` to `sd:/switch/` only (`emuMMC CFW`). Both `nx-ovlloader` (host loader) and `ovlmenu.ovl` (overlay UI) are required together.
+- **ovlSysmodules:** Copy `ovlSysmodules.ovl` into both `.overlays` folders.
+- **SaltyNX:** Copy `atmosphere/contents/0000000000534C56/` and `atmosphere/exefs_patches/SaltyNX_Fixes/` into both `atmosphere` folders. Copy the entire `SaltySD/` folder to `sd:/SaltySD/` **WITHOUT `exceptions.txt`** so DualCFW-NX's online blacklist stays intact.
+- **FPSLocker** & **ReverseNX-RT:** Copy `FPSLocker.ovl` and `ReverseNX-RT-ovl.ovl` into both `.overlays` folders.
+- **sys-clk:** Copy `atmosphere/contents/00FF0000636C6BFF/` into both `atmosphere` folders, `sys-clk-overlay.ovl` into both `.overlays` folders, `config/sys-clk/` into `sd:/config/sys-clk/`, and optionally `switch/sys-clk-manager.nro` into `sd:/switch/` only (`emuMMC CFW`).
+- **Status Monitor Overlay:** Copy `Status-Monitor-Overlay.ovl` into both `.overlays` folders.
+- **Fizeau:** Copy `atmosphere/contents/0100000000000F12/` and `atmosphere/exefs_patches/nvnflinger_cmu/` into both `atmosphere` folders, `Fizeau.ovl` into both `.overlays` folders, `config/Fizeau/` into `sd:/config/Fizeau/`, and optionally `switch/Fizeau/Fizeau.nro` into `sd:/switch/Fizeau/` only (`emuMMC CFW`).
+- **MasterVolume:** Copy `atmosphere/exefs_patches/audio_mastervolume/` into both `atmosphere` folders and `MasterVolume.ovl` into both `.overlays` folders.
+- **ChargeCap:** Copy `atmosphere/contents/42000000000000C0/` into both `atmosphere` folders and `ChargeCap.ovl` into both `.overlays` folders.
+- **sys-ftpd:** Copy `atmosphere/contents/420000000000000E/` into both `atmosphere` folders and `config/sys-ftpd/` into `sd:/config/sys-ftpd/`.
+- **emuiibo:** From `SdOut/`, copy `atmosphere/contents/0100000000000352/` into both `atmosphere` folders, `emuiibo.ovl` into both `.overlays` folders, and `emuiibo/` into `sd:/emuiibo/`.
+- **NXThemesInstaller *(optional, `emuMMC CFW` only)*:** Copy `NXThemesInstaller.nro` into `sd:/switch/`.
+
+> [!CAUTION]
+> **Verify `sd:/SaltySD/exceptions.txt` before ejecting!** Open `sd:/SaltySD/exceptions.txt` on your PC and confirm that it still contains the full list of Nintendo first-party online titles (`X0100...`)—**not** just the short default YouTube entry from SaltyNX's `.zip`. If it was overwritten, re-copy `SaltySD/exceptions.txt` from DualCFW-NX immediately before booting `sysMMC CFW` online.
+
+### Step 7: Reboot into Hekate
+
+- **If using Hekate USB:** Safely eject on PC, return to the Hekate Home screen, and select **Reboot → Normal** *(on modchipped Mariko / Erista consoles)* or re-inject Hekate *(on unpatched Erista RCM consoles without AutoRCM)*.
+- **If using an SD card reader:** Safely eject on PC, reinsert the microSD card into your Switch, and boot into Hekate.
+- Verify the updated Hekate version in the top-left corner.
+
+### Step 8: Update `sysMMC` Firmware (Official)
+
+1. Boot **`[sysMMC Semi-Stock]`** in Hekate *(available directly even while `emuMMC CFW` is active; **Reboot → OFW** also works)*.
+2. Run the official update via **System Settings → System → System Update**.
+3. After the console reboots back into Hekate, launch **`[Switch to sysMMC CFW]`** (DualCFW-NX), activate **`sysMMC CFW`**, and select **`Return to Hekate`**.
+4. Boot **`[sysMMC CFW]`** and confirm the new firmware and Atmosphère version (`... | AMS ... | S`) under **System Settings → System**.
+
+### Step 9: Update `emuMMC` Firmware (Offline via Daybreak)
+
+1. Reboot back into Hekate, launch **`[Switch to emuMMC CFW]`** (DualCFW-NX), and select **`Exit to TegraExplorer Menu`**.
+2. Open **`Browse SD`**, navigate to your scripts folder (e.g., `sd:/bootloader/payloads/scripts/` or `sd:/tegraexplorer/scripts/`), and run **`FirmwareDump.te`** (`Dump sysmmc`) to dump the updated firmware to `sd:/tegraexplorer/Firmware/`.
+   > **Note:** Dumping and decrypting ~200+ NCA files on the Switch's BPMP processor can take **2–5 minutes** (longer on slower SD cards). This is normal—wait until it finishes.
+3. From TegraExplorer, reboot back into Hekate (`Reboot to Hekate` / launch `sd:/bootloader/update.bin`).
+4. Launch DualCFW-NX, activate **`emuMMC CFW`**, select **`Return to Hekate`**, and boot **`[emuMMC CFW]`**.
+5. Open the Homebrew Menu (Album) and launch **Daybreak**:
+   - **Install** → select `sd:/tegraexplorer/Firmware/` → **Continue** → **Preserve settings** → **Install (FAT32 + exFAT)** → **Continue** → **Reboot**.
+6. Confirm the new firmware and Atmosphère version (`... | AMS ... | E`) under **System Settings → System**.
+
+### Step 10: Clean Up & Verify
+
+1. Delete the temporary firmware dump (`sd:/tegraexplorer/Firmware/`) to reclaim SD space.
+2. Switch back and forth between `sysMMC CFW` and `emuMMC CFW` with DualCFW-NX to confirm both `sysMMC CFW` and `emuMMC CFW` boot cleanly. *(If a sysmodule crashes with a Program ID on boot, check whether that sysmodule has a newer release for the updated firmware.)*
+
+---
+
 ## How It Works
 
 ### SD Card Layout
@@ -206,8 +307,8 @@ sd:/
 ├── switch/                         # ACTIVE homebrew & .overlays (swapped with _sys
 │                                   # or _emu)
 ├── switch_sys/ (or _emu/)          # PARKED homebrew & .overlays
-├── config/                         # Shared tool configs (sys-clk, Ultrahand, Fizeau,
-│                                   # sys-ftpd)
+├── config/                         # Shared tool configs (sys-clk, Ultrahand,
+│                                   # Fizeau, sys-ftpd)
 ├── emuiibo/                        # Shared virtual Amiibo data & overlay languages
 ├── SaltySD/
 │   └── exceptions.txt              # Global SaltyNX online-game blacklist
@@ -225,10 +326,9 @@ sd:/
         └── icon_android_hue.bmp    # Hekate icon: LineageOS (optional)
 ```
 
-### Future Atmosphère and Hekate Updates
+### Editing `hekate_ipl.ini`
 
-- **Updating Atmosphère:** Whenever a new Atmosphère release arrives, update **both** the active `sd:/atmosphere/` directory **and** the parked `sd:/atmosphere_sys/` or `sd:/atmosphere_emu/` directory so both profiles stay compatible with your Horizon OS firmware.
-- **Editing Hekate boot entries:** Always apply permanent changes to **`sd:/bootloader/hekate_ipl_sys.ini`** and **`sd:/bootloader/hekate_ipl_emu.ini`**—never only to `sd:/bootloader/hekate_ipl.ini`, because `startup.te` overwrites `hekate_ipl.ini` on every profile switch.
+Always apply permanent changes to **`sd:/bootloader/hekate_ipl_sys.ini`** and **`sd:/bootloader/hekate_ipl_emu.ini`**—never only to `sd:/bootloader/hekate_ipl.ini`, because `startup.te` overwrites `hekate_ipl.ini` on every profile switch. *(For updating Horizon OS, Atmosphère, and Hekate, see [Updating Firmware & CFW](#updating-firmware--cfw).)*
 
 ### TegraExplorer-Ext v4.2.2 vs. TegraExplorer v4.2.0
 
@@ -278,21 +378,66 @@ SaltyNX (`0000000000534C56`) injects into games at launch for **FPSLocker** and 
 
 ---
 
+## Downloads
+
+All official third-party releases referenced in [Install](#install) and [Updating Firmware & CFW](#updating-firmware--cfw) in one place:
+
+### Bootloader, CFW & Payloads
+
+| Tool                                         | Official Releases                                                                              |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Hekate & Nyx**                             | [CTCaer/hekate](https://github.com/CTCaer/hekate/releases)                                     |
+| **Atmosphère**                               | [Atmosphere-NX/Atmosphere](https://github.com/Atmosphere-NX/Atmosphere/releases)               |
+| **TegraExplorer-Ext v4.2.2** *(recommended)* | [sthetix/TegraExplorer-Ext](https://github.com/sthetix/TegraExplorer-Ext/releases)             |
+| **TegraExplorer v4.2.0** *(upstream)*        | [suchmememanyskill/TegraExplorer](https://github.com/suchmememanyskill/TegraExplorer/releases) |
+
+### Sysmodules, Overlays & Applet Utilities
+
+| Tool                       | Purpose                                                           | Official Releases                                                                                    |
+| -------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **nx-ovlloader**           | Overlay host loader *(Ultrahand fork — required with Ultrahand)*  | [ppkantorski/nx-ovlloader](https://github.com/ppkantorski/nx-ovlloader/releases)                     |
+| **Ultrahand Overlay**      | In-game overlay menu *(note: `sdout.zip` bundles `nx-ovlloader`)* | [ppkantorski/Ultrahand-Overlay](https://github.com/ppkantorski/Ultrahand-Overlay/releases)           |
+| **ovlSysmodules**          | Runtime sysmodule toggler overlay                                 | [WerWolv/ovl-sysmodules](https://github.com/WerWolv/ovl-sysmodules/releases)                         |
+| **SaltyNX**                | Core plugin framework for FPSLocker & ReverseNX-RT                | [masagrator/SaltyNX](https://github.com/masagrator/SaltyNX/releases)                                 |
+| **FPSLocker**              | Frame-rate target & patch overlay                                 | [masagrator/FPSLocker](https://github.com/masagrator/FPSLocker/releases)                             |
+| **ReverseNX-RT**           | Real-time handheld/docked mode toggle overlay                     | [masagrator/ReverseNX-RT](https://github.com/masagrator/ReverseNX-RT/releases)                       |
+| **sys-clk**                | CPU/GPU/MEM clock & fan profile sysmodule + overlay               | [retronx-team/sys-clk](https://github.com/retronx-team/sys-clk/releases)                             |
+| **Status Monitor Overlay** | Live hardware telemetry overlay                                   | [ppkantorski/Status-Monitor-Overlay](https://github.com/ppkantorski/Status-Monitor-Overlay/releases) |
+| **Fizeau**                 | Screen color profile sysmodule + overlay                          | [averne/Fizeau](https://github.com/averne/Fizeau/releases)                                           |
+| **MasterVolume**           | System-wide audio volume boost IPS patch + overlay                | [averne/MasterVolume](https://github.com/averne/MasterVolume/releases)                               |
+| **ChargeCap**              | Battery charge limiter sysmodule + overlay                        | [aoihera/ChargeCap](https://github.com/aoihera/ChargeCap/releases)                                   |
+| **sys-ftpd**               | Background FTP server sysmodule                                   | [Sven-Dawitz/sys-ftpd](https://github.com/Sven-Dawitz/sys-ftpd/releases)                             |
+| **emuiibo**                | Virtual Amiibo NFC emulation sysmodule + overlay                  | [XorTroll/emuiibo](https://github.com/XorTroll/emuiibo/releases)                                     |
+| **JKSV**                   | Applet-mode save manager                                          | [J-D-K/JKSV](https://github.com/J-D-K/JKSV/releases)                                                 |
+| **NX-Activity-Log**        | Applet-mode playtime statistics                                   | [aoihera/NX-Activity-Log](https://github.com/aoihera/NX-Activity-Log/releases)                       |
+| **NXThemesInstaller**      | Custom Home Menu theme manager *(optional, `emuMMC CFW` only)*    | [exelix11/SwitchThemeInjector](https://github.com/exelix11/SwitchThemeInjector/releases)             |
+
+---
+
 ## Repository Contents
 
-| Path | Description |
-|---|---|
-| [startup.te](startup.te) | TegraScript v3 pre-boot environment switcher |
+Files being part of Sven-Dawitz/DualCFW-NX:
+
+| Path                                                           | Description                                                                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| [startup.te](startup.te)                                       | TegraScript v3 pre-boot environment switcher                                                                  |
 | [bootloader/hekate_ipl_sys.ini](bootloader/hekate_ipl_sys.ini) | Hekate Launch config for active `sysMMC CFW` (`sysMMC Semi-Stock`, `sysMMC CFW`, `LineageOS`, switch trigger) |
 | [bootloader/hekate_ipl_emu.ini](bootloader/hekate_ipl_emu.ini) | Hekate Launch config for active `emuMMC CFW` (`sysMMC Semi-Stock`, `emuMMC CFW`, `LineageOS`, switch trigger) |
-| `bootloader/res/*.bmp` | Hekate boot icons (`stock_boot.bmp`, `sys_cfw_boot.bmp`, `emu_boot.bmp`, `icon_android_hue.bmp`) |
-| [SaltySD/exceptions.txt](SaltySD/exceptions.txt) | SaltyNX injection blacklist for Nintendo first-party online titles & YouTube fix |
-| `docs/*.jpg` | README screenshots *(documentation only—do not copy to SD card)* |
-| [LICENSE](LICENSE) | MIT License |
+| `bootloader/res/*.bmp`                                         | Hekate boot icons (`stock_boot.bmp`, `sys_cfw_boot.bmp`, `emu_boot.bmp`, `icon_android_hue.bmp`)              |
+| [SaltySD/exceptions.txt](SaltySD/exceptions.txt)               | SaltyNX injection blacklist for Nintendo first-party online titles & YouTube fix                              |
+| `docs/*.jpg`                                                   | README screenshots *(documentation only—do not copy to SD card)*                                              |
+| [LICENSE](LICENSE)                                             | MIT License                                                                                                   |
 
 ---
 
 ## Changelog
+
+### v0.3.7 (2026-12-20)
+
+- README.md: added:
+  - what if Nintendo releases new firmware
+    - under "[Updating Firmware & CFW](#updating-firmware--cfw)" Section
+- Bumped `startup.te` version string to `v0.3.7`.
 
 ### v0.3.6 (2026-12-02)
 - Added comprehensive `README.md` covering installation, clean `sysMMC CFW` setup, ban-safety architecture, SD card layout, update guidance, and full changelog.
